@@ -1,5 +1,5 @@
 import { HttpError, created, ok, readJson } from '@/server/http';
-import { isRateLimited } from '@/lib/rate-limit';
+import { hitRateLimit } from '@/server/services/rate-limit.service';
 import { getClientIp } from '@/lib/visitor';
 import * as payments from '@/server/services/payment.service';
 
@@ -43,7 +43,7 @@ export async function submitOwn({ req, session }) {
 
 // Public: Donate button on /alumni → pending donation (rate-limited per IP)
 export async function donate({ req, session }) {
-  if (isRateLimited(`donate:${getClientIp(req)}`, { limit: 10, windowMs: 60 * 60 * 1000 })) {
+  if ((await hitRateLimit(`donate:${getClientIp(req)}`, { limit: 10, windowMs: 60 * 60 * 1000 })).limited) {
     throw new HttpError(429, 'Too many donations from this connection — please try again later.');
   }
   const payment = await payments.submitDonation(await readJson(req), { session });
@@ -52,7 +52,7 @@ export async function donate({ req, session }) {
 
 // Public: "Continue to payment" → saves the unfinished donation (reminder emails go out if it's never paid)
 export async function startDonation({ req, session }) {
-  if (isRateLimited(`donate-start:${getClientIp(req)}`, { limit: 20, windowMs: 60 * 60 * 1000 })) {
+  if ((await hitRateLimit(`donate-start:${getClientIp(req)}`, { limit: 20, windowMs: 60 * 60 * 1000 })).limited) {
     throw new HttpError(429, 'Too many attempts from this connection — please try again later.');
   }
   return created(await payments.startDonation(await readJson(req), { session }));

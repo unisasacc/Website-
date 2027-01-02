@@ -13,12 +13,15 @@ export async function show({ params, session }) {
 }
 
 export async function update({ req, params, session }) {
+  // Email settings hold the SMTP credential — admins only, whatever permissions were granted.
+  if (params.key === 'email' && session.role !== 'admin') throw new HttpError(403, 'Only admins can change email settings.');
   await settings.updateSetting(params.key, await readJson(req), { userId: session._id });
   return ok(params.key === 'email' ? await getMailSettingsForAdmin() : await settings.getSetting(params.key), 'Saved.');
 }
 
 // POST /api/settings/email/test  { to }
 export async function testEmail({ req, session }) {
+  if (session.role !== 'admin') throw new HttpError(403, 'Only admins can send test email.');
   const { to } = await readJson(req);
   const recipient = String(to || session.email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipient)) throw new HttpError(400, 'Enter a valid email address to send the test to.');

@@ -4,13 +4,13 @@ import { HttpError, created, ok, readJson } from '@/server/http';
 import * as membership from '@/server/services/membership.service';
 import * as transfer from '@/server/services/member-transfer.service';
 import { getClientIp } from '@/lib/visitor';
-import { isRateLimited } from '@/lib/rate-limit';
+import { hitRateLimit } from '@/server/services/rate-limit.service';
 
 // Public: multipart form from /join (fields + `photo` file). Saved as a draft.
 export async function submit({ req }) {
   const ip = getClientIp(req);
   // Generous limit: many students share one campus IP
-  if (isRateLimited(`membership:${ip}`, { limit: 20, windowMs: 15 * 60 * 1000 })) {
+  if ((await hitRateLimit(`membership:${ip}`, { limit: 20, windowMs: 15 * 60 * 1000 })).limited) {
     throw new HttpError(429, 'Too many applications from this network. Please try again later.');
   }
   let form;

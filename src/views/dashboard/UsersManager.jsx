@@ -206,7 +206,7 @@ export default function UsersManager() {
           initial={{ name: '', email: '', phone: '', password: '', ...editing }}
           submitLabel={editing._id ? 'Save changes' : 'Create user'}
           onSubmit={save}
-          onDelete={editing._id && editing._id !== me?._id ? remove : undefined}
+          onDelete={editing._id && editing._id !== me?._id && editing.role !== 'admin' ? remove : undefined}
           deleteLabel="Delete user"
           deleteMessage={`Delete ${editing.name}'s account? Their student/faculty profile is removed; an alumni directory entry is kept.`}
           onClose={() => setEditing(null)}

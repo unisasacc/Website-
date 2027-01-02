@@ -2,13 +2,13 @@
 // members list (Dashboard → Membership → Club Members, Account → Club Members) can be tried out.
 // Emails are @example.com and phones use the 01700-00xxxx test range. Delete them in Dashboard → Membership
 // (search "SAMPLE") once real members are approved.
-// `login`: links the member to a seed test account (see ACCOUNTS in scripts/seed.js) to test the privacy rule.
+// Sample data only — never linked to a real login account.
 const people = [
   ['Tahsin', 'Rahman', 'male', 'CSE 26', 'day', 'A+'],
-  ['Nusrat', 'Jahan', 'female', 'CSE 26', 'day', 'B+', 'test.female@usacc.edu.bd'],
+  ['Nusrat', 'Jahan', 'female', 'CSE 26', 'day', 'B+', ],
   ['Arafat', 'Hossain', 'male', 'CSE 26', 'evening', 'O+'],
   ['Sumaiya', 'Akter', 'female', 'CSE 26', 'evening', 'AB+'],
-  ['Test', 'Student', 'male', 'CSE 24', 'day', 'O+', 'test.student@usacc.edu.bd', '241-0043-555'],
+  ['Test', 'Student', 'male', 'CSE 24', 'day', 'O+', '241-0043-555'],
   ['Mehedi', 'Hasan', 'male', 'CSE 25', 'day', 'B+'],
   ['Farzana', 'Islam', 'female', 'CSE 25', 'day', 'A-'],
   ['Rifat', 'Ahmed', 'male', 'CSE 25', 'evening', 'O-'],
@@ -29,7 +29,7 @@ const people = [
 const SKILLS = ['Leadership', 'Teamwork', 'Communication', 'Problem Solving', 'Event Management', 'Graphic Design', 'Public Speaking'];
 const SIZES = ['M', 'L', 'XL', 'S', 'L', 'M'];
 
-export const members = people.map(([firstName, lastName, gender, batch, shift, bloodGroup, login, id], i) => {
+export const members = people.map(([firstName, lastName, gender, batch, shift, bloodGroup, id], i) => {
   const year = batch.replace(/\D/g, '');
   const n = String(i + 1).padStart(2, '0');
   return {
@@ -41,7 +41,7 @@ export const members = people.map(([firstName, lastName, gender, batch, shift, b
     bloodGroup,
     studentId: id || `${year}1-0043-${String(500 + i)}`,
     department: 'Computer Science & Engineering',
-    personalEmail: login || `${firstName}.${lastName}`.toLowerCase() + '@example.com',
+    personalEmail: `${firstName}.${lastName}`.toLowerCase() + '@example.com',
     phone: `0170000${String(1100 + i)}`, // 01700-001100 … — test range
     tshirtSize: SIZES[i % SIZES.length],
     paymentMethod: i % 3 === 0 ? 'cash' : 'bkash',
@@ -52,6 +52,5 @@ export const members = people.map(([firstName, lastName, gender, batch, shift, b
     status: 'approved',
     adminNote: 'SAMPLE member (seed data)',
     ip: 'seed',
-    login,
   };
 });

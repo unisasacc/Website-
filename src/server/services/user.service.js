@@ -138,16 +138,29 @@ export async function activateUser(userOrId) {
 
 // Admin update. A role change gives the user an (empty) profile for the new role.
 // `user.activated` is true when this update approved a pending account.
-export async function updateUser(id, input, { actorId } = {}) {
+// Privileged-target guard: editing an admin/faculty account's password, email, status or role
+// needs an admin actor (or the users.roles permission) — a plain users.edit grant must never
+// become an account takeover of a teacher/admin. Name/phone edits stay allowed.
+export async function updateUser(id, input, { actorId, actorRole, actorCanRoles = false } = {}) {
   assertId(id, 'user');
   const data = cleanAccount(input);
+  const target = await User.findById(id).select('role status email').lean();
+  if (!target) throw notFound('User');
+  const actorPrivileged = actorRole === 'admin' || actorCanRoles;
+  const sensitiveChange =
+    Boolean(input.password) ||
+    (data.email !== undefined && data.email !== target.email) ||
+    (data.status !== undefined && data.status !== target.status) ||
+    (data.role !== undefined && data.role !== target.role);
+  if (!actorPrivileged && sensitiveChange && (['admin', 'faculty'].includes(target.role) || ['admin', 'faculty'].includes(data.role))) {
+    throw new HttpError(403, 'You do not have permission to change the password, email, status or role of an admin or faculty account.');
+  }
   if (String(actorId) === String(id) && ((data.role && data.role !== 'admin') || data.status === 'suspended')) {
     throw new HttpError(400, 'You cannot remove your own admin access.');
   }
   // Never leave the site without an active admin (lockout protection)
   if (data.role && data.role !== 'admin' || data.status === 'suspended') {
-    const target = await User.findById(id).select('role status').lean();
-    if (target?.role === 'admin' && target.status === 'active') {
+    if (target.role === 'admin' && target.status === 'active') {
       const admins = await User.countDocuments({ role: 'admin', status: 'active' });
       if (admins <= 1) throw new HttpError(400, 'This is the only active admin — make someone else an admin first.');
     }
@@ -195,6 +208,13 @@ export async function changePassword(userId, currentPassword, newPassword) {
 export async function deleteUser(id, { actorId } = {}) {
   assertId(id, 'user');
   if (String(actorId) === String(id)) throw new HttpError(400, 'You cannot delete your own account.');
+  const existing = await User.findById(id).select('role status').lean();
+  if (!existing) throw notFound('User');
+  // Admin accounts can never be deleted through the dashboard (this also protects the last
+  // active admin). Demote an admin to another role first if the account truly must go.
+  if (existing.role === 'admin') {
+    throw new HttpError(403, 'Admin accounts cannot be deleted. Change the role to Faculty, Student or Alumni first.');
+  }
   const user = await User.findByIdAndDelete(id);
   if (!user) throw notFound('User');
   await Promise.all([

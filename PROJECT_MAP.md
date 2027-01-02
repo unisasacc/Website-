@@ -8,7 +8,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 - **Light / dark mode everywhere:** never use fixed greys (`bg-white`, `text-gray-700`, `bg-neutral-900`…). Use the theme tokens from [tailwind.config.js](tailwind.config.js): `bg-canvas` (page), `bg-canvas-2`, `bg-surface` (cards), `bg-surface-2`, `text-ink` (headings), `text-ink-2`, `text-body`, `text-muted`, `text-subtle`, `text-faint`, `border-line/10` (hairlines; `bg-line/5` tints). Values live in [src/styles/globals.css](src/styles/globals.css) (`:root` = light, `.dark` = dark). Accent text: `text-orange-600 dark:text-orange-400`. Keep `text-white` only on brand gradients / photos.
 - **Responsive:** phones (< md) get stacked cards instead of tables (`DataTable`), bottom-sheet dialogs (`Modal`), a full-screen menu (`Navbar`); wide screens widen containers (`2xl:max-w-screen-2xl`) and scale type up from 1920px
 - **Hosting:** cPanel (Setup Node.js App / Passenger, startup file `server.js`) — step-by-step in [DEPLOY_CPANEL.md](DEPLOY_CPANEL.md)
-- `npm run dev` · `npm run build` (= [scripts/build.js](scripts/build.js): `next build`; on servers with a memory cap (CloudLinux) a gentle webpack build, WebAssembly fallbacks only if native binaries can't load) · `npm run build:webpack` · `npm run lint` · `npm run pack:cpanel` (upload package) · `npm start` (= `node server.js`; refuses to start without a build) · `npm run build:low-memory` · `npm run seed` (demo accounts + starter content, safe to re-run; `-- --force` overwrites) · `npm run create-admin -- <email> <password> [name]`
+- `npm run dev` · `npm run build` (= [scripts/build.js](scripts/build.js): `next build`; on servers with a memory cap (CloudLinux) a gentle webpack build, WebAssembly fallbacks only if native binaries can't load) · `npm run build:webpack` · `npm run lint` · `npm run pack:cpanel` (upload package) · `npm start` (= `node server.js`; refuses to start without a build) · `npm run build:low-memory` · `npm run seed` (first accounts from `SEED_*` env only — no demo accounts/default passwords; refuses remote/production DB without `SEED_ALLOW_REMOTE=true`) · `npm run create-admin` (one admin from `CREATE_ADMIN_*` env)
 - **Roles:** `admin` = full access always · `faculty` = teachers, dashboard limited by **Dashboard → Roles & Permissions** (matrix in MongoDB `Setting` key `rolePermissions`; catalog/defaults in `src/config/permissions.js`, service `src/server/services/permissions.service.js`, UI `RolesManager.jsx`, API `/api/roles/permissions`) · `student` (StudentProfile) · `alumni` (AlumniProfile, listed in the directory once approved). Admin+faculty share AdminProfile. Faculty sign-ups (`/register?type=faculty`) now get role `faculty` (pending approval); existing admins unchanged. API routes declare `{ permission: 'news.create' }` in `route()` — permissions resolve fresh from the role per request, so matrix changes apply without re-login; sidebar/pages hide sections without the view permission.
 - **Backend layers:** `app/api/**/route.js` (thin) → `src/server/controllers/` (HTTP) → `src/server/services/` (DB logic + input cleaning) → `src/models/` (Mongoose). Public pages call services directly.
 
@@ -54,7 +54,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | Membership applications / registration open-closed, fee | Dashboard → **Membership** (`/dashboard/membership`); form options in [src/config/membership.js](src/config/membership.js); logic in [src/server/services/membership.service.js](src/server/services/membership.service.js) |
 | Manage users & roles | Dashboard → **Users** (`/dashboard/users`) → [src/server/services/user.service.js](src/server/services/user.service.js); what each role may do → Dashboard → **Roles & Permissions** (`/dashboard/roles`) |
 | Change profile fields for a role | [src/config/profiles.js](src/config/profiles.js) (drives both the API allowlist and the profile form) + the role's model in `src/models/` |
-| Starter content / demo accounts | [scripts/seed.js](scripts/seed.js) reading [src/data/seed/](src/data/seed/); account emails & passwords from `SEED_*` in `.env` |
+| First accounts | [scripts/seed.js](scripts/seed.js) + [scripts/create-admin.js](scripts/create-admin.js) (shared guards in `scripts/_shared.js`); credentials only from `SEED_*` / `CREATE_ADMIN_*` in `.env`, strong password required, remote/production DB refused without explicit opt-in |
 | Home page layout / sections | [src/components/home/](src/components/home/) |
 | Global CSS | [src/styles/globals.css](src/styles/globals.css) |
 | Site-wide `<head>`/metadata | [app/layout.jsx](app/layout.jsx) |
@@ -85,10 +85,10 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | `jsconfig.json` | `@/*` alias |
 | `tailwind.config.js` / `postcss.config.js` | Tailwind setup; scans `app/` and `src/` |
 | `eslint.config.mjs` | ESLint (next config) |
-| `.env.example` | `NEXT_PUBLIC_SITE_URL`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `SMTP_*`, `CONTACT_NOTIFICATION_EMAIL`, `ALLOW_REGISTRATION`, `SEED_*` (demo accounts), `CRON_SECRET`, `UPLOAD_DIR`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` (optional) |
+| `.env.example` | `NEXT_PUBLIC_SITE_URL`, `MONGO_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `SMTP_*`, `CONTACT_NOTIFICATION_EMAIL`, `ALLOW_REGISTRATION`, `SEED_*` / `CREATE_ADMIN_*` (first/recovery accounts, placeholders only), `TRUSTED_PROXY_HOPS`, `CRON_SECRET`, `UPLOAD_DIR`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION` (optional) |
 | `instrumentation.js` | Runs once at server start (Node.js runtime) → `startJobs()` in `src/server/jobs.js` (donation reminders every 5 min) |
-| `scripts/create-admin.js` | Creates/promotes/resets an admin (faculty) user |
-| `scripts/seed.js` | `npm run seed`: 3 demo accounts (admin/student/alumni, from `SEED_*`) + test logins with full profiles (`test.student@usacc.edu.bd` / `TestStudent@123` — male member, `test.female@usacc.edu.bd` / `TestFemale@123` — female member, `test.alumni@usacc.edu.bd` / `TestAlumni@123`) + 20 SAMPLE approved club members (`src/data/seed/members.js`) + news, executives, alumni from `src/data/seed/` |
+| `scripts/create-admin.js` | `npm run create-admin`: creates/promotes/resets one admin from `CREATE_ADMIN_*` env (never argv); non-local/production DB needs `CREATE_ADMIN_ALLOW_REMOTE=true` |
+| `scripts/seed.js` | `npm run seed`: creates first accounts ONLY from `SEED_*` env (strong password required, no demo/test accounts or default passwords); refuses non-local/production DB unless `SEED_ALLOW_REMOTE=true`; existing accounts unchanged unless `-- --force` |
 | `public/logo.png` | Club logo (270×251), served at `/logo.png`; used by `Logo` and the Open Graph image |
 | `public/university-logo.png` | University of South Asia logo (170×172, transparent) — printed in the top-right corner of certificates |
 | `public/gallery/` | Gallery photos — everything here shows on `/gallery` and the home page preview (newest 6) |
@@ -172,7 +172,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 | Endpoint | Methods | Access | Notes |
 | --- | --- | --- | --- |
 | `/api/auth/captcha` | GET | public | `{ question, token }` math captcha for /login (one use, 10 min) |
-| `/api/auth/sign-in` | POST | public | Needs `captchaToken` + `captchaAnswer`; rate-limited per IP; any role; pending accounts get "Your club membership / alumni membership / faculty account is not approved yet…" (after the password check; shown as an amber notice on /login), suspended blocked; sets `token` cookie; returns `redirectTo` |
+| `/api/auth/sign-in` | POST | public | Needs `captchaToken` + `captchaAnswer`; rate-limited per IP + per-account failed-attempt lockout (MongoDB `RateLimit`, TTL); any role; pending accounts get "Your club membership / alumni membership / faculty account is not approved yet…" (after the password check; shown as an amber notice on /login), suspended blocked; sets `token` cookie; returns `redirectTo` |
 | `/api/auth/register` | POST | public | `{ type: alumni\|faculty, name, email, phone, password, profile }` → `pending` account (role comes from `type` only; faculty → faculty), emails the user + club inbox, no session (off when `ALLOW_REGISTRATION=false`); rate-limited |
 | `/api/auth/me` | GET | signed in | Current user + role profile (from DB) |
 | `/api/auth/session` | GET | public | `{ name, email, role, photo, home }` or `null` (Navbar avatar; never 401) |
@@ -304,7 +304,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 - `news-categories.js` — `newsCategories` (key, label, icon), `UPCOMING`, `categoryLabel(key)`
 - `legal.js` — `legalDocs` (Terms of Use, Privacy, Cookie, Refund: title, summary, lastUpdated, sections) and `LEGAL_ORDER`
 - `home.js` — all home page content (sample data) + `unsplash(id, width)` image helper; remote images allowed from `images.unsplash.com` in `next.config.js`
-- `seed/` — starter content for `npm run seed` only (the site reads MongoDB): `news.js` (31 real posts from the University and SACC Facebook pages, documents the post + body-block shape), `executives.js` (real 2024, 2025 and 2026 committees — 55 people, each listed once with one photo in `public/executives/`), `alumni.js` (sample alumni), `members.js` (20 sample approved club members, two linked to test logins)
+- `seed/` — starter content for `npm run seed` only (the site reads MongoDB): `news.js` (31 real posts from the University and SACC Facebook pages, documents the post + body-block shape), `executives.js` (real 2024, 2025 and 2026 committees — 55 people, each listed once with one photo in `public/executives/`), `alumni.js` (sample alumni), `members.js` (20 sample approved club members, sample data only, not linked to any login)
 
 ### `src/views/` — full page bodies (client components)
 - `LoginView.jsx`, `RegisterView.jsx`

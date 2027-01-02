@@ -65,7 +65,9 @@ function toResponse(error) {
   return fail('Server error.', 500);
 }
 
-export function route(handler, { roles, permission, auth = Boolean(roles || permission) } = {}) {
+// `adminOnly: true` = credential-changing endpoints (SMTP / Drive / Cloudinary / role matrix):
+// admins only, even if a permission was somehow granted to another role.
+export function route(handler, { roles, permission, adminOnly = false, auth = Boolean(roles || permission || adminOnly) } = {}) {
   return async function routeHandler(req, ctx) {
     try {
       let session = getSession(req);
@@ -78,6 +80,7 @@ export function route(handler, { roles, permission, auth = Boolean(roles || perm
       }
       if (auth && !session) return fail('Please sign in.', 401);
       if (roles && !roles.includes(session.role)) return fail('You do not have permission to do that.', 403);
+      if (adminOnly && session.role !== 'admin') return fail('Only admins can do that.', 403);
       const params = ctx?.params ? await ctx.params : {};
       const query = new URL(req.url).searchParams;
       // Permissions resolve fresh from the role on every request, so an admin's change in

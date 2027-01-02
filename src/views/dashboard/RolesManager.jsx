@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { FaCheck, FaUndo, FaUserShield } from 'react-icons/fa';
+import { FaCheck, FaLock, FaUndo, FaUserShield } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
 import useAuth from '@/hooks/useAuth';
 import { apiSecure, apiError } from '@/lib/api-client';
@@ -40,6 +40,7 @@ export default function RolesManager() {
   }
 
   const toggle = (role, key) => {
+    if (data.groups.some((g) => g.permissions.some((p) => p.key === key && p.adminOnly))) return; // locked, admin-only
     const current = new Set(matrix[role] || []);
     if (current.has(key)) current.delete(key);
     else current.add(key);
@@ -48,7 +49,7 @@ export default function RolesManager() {
   };
 
   const toggleGroup = (role, group) => {
-    const keys = group.permissions.map((p) => p.key);
+    const keys = group.permissions.filter((p) => !p.adminOnly).map((p) => p.key);
     const current = new Set(matrix[role] || []);
     const allOn = keys.every((k) => current.has(k));
     keys.forEach((k) => (allOn ? current.delete(k) : current.add(k)));
@@ -111,6 +112,11 @@ export default function RolesManager() {
               choose their permissions below. Students and alumni normally have no dashboard access — only tick
               boxes for them if you really want to grant it.
             </p>
+            <p className="mt-1.5 text-subtle">
+              <FaLock className="mr-1 inline text-xs" /> Locked permissions (users, role changes, general
+              settings, image storage, Google Drive and email credentials) are admin-only and can never be
+              granted to another role — they could be used to take over accounts or stored credentials.
+            </p>
           </div>
         </div>
       </Card>
@@ -124,7 +130,7 @@ export default function RolesManager() {
                   <tr className="border-b border-line/10 text-left">
                     <th className="px-5 py-3 font-semibold">{group.label}</th>
                     {data.roles.map((role) => {
-                      const keys = group.permissions.map((p) => p.key);
+                      const keys = group.permissions.filter((p) => !p.adminOnly).map((p) => p.key);
                       const allOn = keys.every((k) => (matrix[role] || []).includes(k));
                       const someOn = keys.some((k) => (matrix[role] || []).includes(k));
                       return (
@@ -135,7 +141,7 @@ export default function RolesManager() {
                               className="h-4 w-4 accent-primary-600"
                               checked={allOn}
                               ref={(el) => el && (el.indeterminate = someOn && !allOn)}
-                              disabled={!editable}
+                              disabled={!editable || keys.length === 0}
                               onChange={() => toggleGroup(role, group)}
                               aria-label={`Select all ${group.label} permissions for ${ROLE_LABELS[role] || role}`}
                             />
@@ -152,14 +158,23 @@ export default function RolesManager() {
                       <td className="px-5 py-2.5">
                         {permission.label}
                         <span className="ml-2 text-xs text-faint">{permission.key}</span>
+                        {permission.adminOnly && (
+                          <span
+                            className="ml-2 inline-flex items-center gap-1 rounded bg-red-500/10 px-1.5 py-0.5 text-xs font-medium text-red-600 dark:text-red-400"
+                            title="Admin-only: this permission can never be granted to Faculty, Student or Alumni."
+                          >
+                            <FaLock className="text-[10px]" /> Admin only
+                          </span>
+                        )}
                       </td>
                       {data.roles.map((role) => (
                         <td key={role} className="px-3 py-2.5 text-center">
                           <input
                             type="checkbox"
                             className="h-4 w-4 accent-primary-600"
-                            checked={(matrix[role] || []).includes(permission.key)}
-                            disabled={!editable}
+                            checked={!permission.adminOnly && (matrix[role] || []).includes(permission.key)}
+                            disabled={!editable || permission.adminOnly}
+                            title={permission.adminOnly ? 'Admin-only — cannot be granted to this role.' : undefined}
                             onChange={() => toggle(role, permission.key)}
                             aria-label={`${permission.label} for ${ROLE_LABELS[role] || role}`}
                           />

@@ -4,7 +4,8 @@ import { createSessionToken, clearSessionCookie, setSessionCookie } from '@/lib/
 import { homeForRole } from '@/lib/auth-guard';
 import { permissionsForRole } from '@/server/services/permissions.service';
 import { getClientIp } from '@/lib/visitor';
-import { isRateLimited } from '@/lib/rate-limit';
+import crypto from 'node:crypto';
+import { clearRateLimit, hitRateLimit, peekRateLimit } from '@/server/services/rate-limit.service';
 import { NextResponse, after } from 'next/server';
 import * as mail from '@/server/services/mail.service';
 import { str } from '@/server/validate';
@@ -38,14 +39,29 @@ async function sessionResponse(user, status = 200, message) {
   return response;
 }
 
+// Sign-in throttling (MongoDB-backed, shared across instances):
+// - per IP: generous attempt cap (many students share one campus IP);
+// - per account: 5 failed passwords in 15 minutes locks further attempts until the window
+//   ends (time-boxed — never a permanent lockout), and a successful sign-in clears it.
+const LOGIN_IP_LIMIT = { limit: 30, windowMs: 15 * 60 * 1000 };
+const LOGIN_ACCOUNT_LIMIT = { limit: 5, windowMs: 15 * 60 * 1000 };
+const accountKey = (email) => `login-acct:${crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex')}`;
+const minutesText = (sec) => (sec <= 60 ? 'about a minute' : `about ${Math.ceil(sec / 60)} minutes`);
+
 export async function signIn({ req }) {
   if (!process.env.JWT_SECRET) throw new HttpError(500, 'Server misconfiguration: JWT_SECRET missing.');
   const { email, password, captchaToken, captchaAnswer } = await readJson(req);
-  if (isRateLimited(`login:${getClientIp(req)}`)) {
+  const ipHit = await hitRateLimit(`login-ip:${getClientIp(req)}`, LOGIN_IP_LIMIT);
+  if (ipHit.limited) {
     await recordLogin(req, { email, success: false, reason: 'Too many attempts (rate limited)' });
-    throw new HttpError(429, 'Too many attempts. Try again in 15 minutes.');
+    throw new HttpError(429, `Too many sign-in attempts from this connection. Try again in ${minutesText(ipHit.retryAfterSec)}.`);
   }
   if (!email || !password) throw new HttpError(400, 'Email and password are required.');
+  const lock = await peekRateLimit(accountKey(email), LOGIN_ACCOUNT_LIMIT);
+  if (lock.limited) {
+    await recordLogin(req, { email, success: false, reason: 'Account temporarily locked (too many failed attempts)' });
+    throw new HttpError(429, `Too many failed sign-in attempts for this account. Try again in ${minutesText(lock.retryAfterSec)}.`);
+  }
   if (!verifyCaptcha(captchaToken, captchaAnswer)) {
     await recordLogin(req, { email, success: false, reason: 'Wrong captcha answer' });
     throw new HttpError(400, 'Wrong answer to the math question — try the new one.');
@@ -54,10 +70,14 @@ export async function signIn({ req }) {
   try {
     user = await users.authenticate(email, password);
   } catch (error) {
+    // Only a wrong password counts towards the account lockout — pending/suspended
+    // accounts proved the password, so they are not guessing.
+    if (error.status === 401) await hitRateLimit(accountKey(email), LOGIN_ACCOUNT_LIMIT);
     const reason = error.status !== 403 ? 'Wrong email or password' : /not approved yet/.test(error.message) ? 'Waiting for approval' : 'Account suspended';
     await recordLogin(req, { email, success: false, reason });
     throw error;
   }
+  await clearRateLimit(accountKey(email));
   await recordLogin(req, { email, success: true, user });
   return sessionResponse(user);
 }
@@ -71,7 +91,7 @@ export async function captcha() {
 
 export async function register({ req }) {
   if (process.env.ALLOW_REGISTRATION === 'false') throw new HttpError(403, 'Registration is closed.');
-  if (isRateLimited(`register:${getClientIp(req)}`, { limit: 5, windowMs: 60 * 60 * 1000 })) {
+  if ((await hitRateLimit(`register:${getClientIp(req)}`, { limit: 5, windowMs: 60 * 60 * 1000 })).limited) {
     throw new HttpError(429, 'Too many sign-ups from this network. Try again later.');
   }
   const body = await readJson(req);

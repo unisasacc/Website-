@@ -108,11 +108,11 @@ export const PERMISSION_GROUPS = [
     key: 'users',
     label: 'Users',
     permissions: [
-      { key: 'users.view', label: 'View users' },
-      { key: 'users.create', label: 'Create users' },
-      { key: 'users.edit', label: 'Edit users / approve accounts' },
-      { key: 'users.roles', label: 'Change user roles' },
-      { key: 'users.delete', label: 'Delete users' },
+      { key: 'users.view', adminOnly: true, label: 'View users' },
+      { key: 'users.create', adminOnly: true, label: 'Create users' },
+      { key: 'users.edit', adminOnly: true, label: 'Edit users / approve accounts' },
+      { key: 'users.roles', adminOnly: true, label: 'Change user roles' },
+      { key: 'users.delete', adminOnly: true, label: 'Delete users' },
     ],
   },
   {
@@ -139,14 +139,14 @@ export const PERMISSION_GROUPS = [
     label: 'Settings',
     permissions: [
       { key: 'settings.view', label: 'View settings page' },
-      { key: 'settings.edit', label: 'Edit general settings (site, contact, membership)' },
+      { key: 'settings.edit', adminOnly: true, label: 'Edit general settings (site, contact, membership)' },
       { key: 'imageStorage.view', label: 'View image storage settings' },
-      { key: 'imageStorage.edit', label: 'Change image storage / Cloudinary account' },
-      { key: 'imageStorage.migrate', label: 'Run old-image migration' },
+      { key: 'imageStorage.edit', adminOnly: true, label: 'Change image storage / Cloudinary account' },
+      { key: 'imageStorage.migrate', adminOnly: true, label: 'Run old-image migration' },
       { key: 'drive.view', label: 'View Google Drive status' },
-      { key: 'drive.edit', label: 'Connect / disconnect Google Drive, save credentials' },
+      { key: 'drive.edit', adminOnly: true, label: 'Connect / disconnect Google Drive, save credentials' },
       { key: 'email.view', label: 'View email (SMTP) settings' },
-      { key: 'email.edit', label: 'Edit email settings / send test email' },
+      { key: 'email.edit', adminOnly: true, label: 'Edit email settings / send test email' },
     ],
   },
   {
@@ -154,12 +154,21 @@ export const PERMISSION_GROUPS = [
     label: 'Roles & Permissions',
     permissions: [
       { key: 'roles.view', label: 'View roles & permissions' },
-      { key: 'roles.edit', label: 'Change role permissions' },
+      { key: 'roles.edit', adminOnly: true, label: 'Change role permissions' },
     ],
   },
 ];
 
 export const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap((g) => g.permissions.map((p) => p.key));
+
+// Admin-equivalent permissions: they can take over accounts, grant themselves more access, or
+// change stored credentials (SMTP / Drive / Cloudinary), so they can NEVER be granted to a
+// non-admin role. The matrix UI shows them locked, sanitizePermissions() strips them from any
+// saved matrix, and can() refuses them for non-admins even if an old matrix still contains them.
+export const ADMIN_ONLY_PERMISSIONS = new Set(
+  PERMISSION_GROUPS.flatMap((g) => g.permissions.filter((p) => p.adminOnly).map((p) => p.key))
+);
+export const isAdminOnlyPermission = (key) => ADMIN_ONLY_PERMISSIONS.has(key);
 export const PERMISSION_SET = new Set(ALL_PERMISSIONS);
 
 // Roles an admin can configure in the matrix (admin always has everything).
@@ -191,6 +200,7 @@ export const DEFAULT_ROLE_PERMISSIONS = {
 export function can(user, permission) {
   if (!user || !permission) return false;
   if (user.role === 'admin') return true;
+  if (isAdminOnlyPermission(permission)) return false;
   return Array.isArray(user.permissions) && user.permissions.includes(permission);
 }
 
@@ -203,8 +213,9 @@ export function canAccessDashboard(user) {
   return Boolean(user) && (user.role === 'admin' || (Array.isArray(user.permissions) && user.permissions.length > 0));
 }
 
-// Keep only known permission keys, de-duplicated, in catalog order.
+// Keep only known, grantable permission keys (admin-only keys are stripped), de-duplicated,
+// in catalog order. This is what a saved role matrix is allowed to contain.
 export function sanitizePermissions(list) {
-  const set = new Set(Array.isArray(list) ? list.filter((k) => PERMISSION_SET.has(k)) : []);
+  const set = new Set(Array.isArray(list) ? list.filter((k) => PERMISSION_SET.has(k) && !isAdminOnlyPermission(k)) : []);
   return ALL_PERMISSIONS.filter((k) => set.has(k));
 }
