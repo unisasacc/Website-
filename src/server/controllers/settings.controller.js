@@ -6,7 +6,8 @@ import { getMailSettingsForAdmin, sendTestEmail } from '@/server/services/mail.s
 // email.view permission only: /api/settings/email (the password is never returned)
 export async function show({ params, session }) {
   if (settings.PRIVATE_KEYS.includes(params.key)) {
-    if (!session?.can?.('email.view')) throw new HttpError(403, 'You do not have permission to view email settings.');
+    if (!session) throw new HttpError(401, 'Please sign in.');
+    if (!session.can?.('email.view')) throw new HttpError(403, 'You do not have permission to view email settings.');
     return ok(await getMailSettingsForAdmin());
   }
   return ok(await settings.getSetting(params.key));
