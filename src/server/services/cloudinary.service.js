@@ -30,11 +30,15 @@ export async function cloudinaryEnabled() {
 }
 
 // Image bytes → { url, publicId, width, height, size }
-export async function uploadImageBuffer(buffer, { folder = 'general' } = {}) {
+// With `publicId` (image migration) the picture lands at exactly that address and may
+// overwrite itself, so re-running a migration never creates duplicates.
+export async function uploadImageBuffer(buffer, { folder = 'general', publicId = '', overwrite = false } = {}) {
   const { cloudinary, folder: rootFolder } = await client();
   const result = await new Promise((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
-      { folder: `${rootFolder}/${folder}`, resource_type: 'image', unique_filename: true, overwrite: false },
+      publicId
+        ? { public_id: publicId, resource_type: 'image', unique_filename: false, overwrite, invalidate: overwrite }
+        : { folder: `${rootFolder}/${folder}`, resource_type: 'image', unique_filename: true, overwrite: false },
       (error, res) => (error ? reject(error) : resolve(res))
     );
     stream.end(buffer);

@@ -40,6 +40,8 @@ export default function ImageStorageSettings() {
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState({ type: '', message: '' });
+  const [migration, setMigration] = useState(null); // last scan / run report
+  const [migrating, setMigrating] = useState(''); // '' | 'scan' | 'run'
 
   useEffect(() => {
     apiSecure
@@ -78,6 +80,47 @@ export default function ImageStorageSettings() {
       setStatus({ type: 'error', message: apiError(err, 'Could not save the image storage settings.') });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const scanOldImages = async () => {
+    setMigrating('scan');
+    setStatus({ type: '', message: '' });
+    try {
+      const res = await apiSecure.post('/image-storage/migrate', { mode: 'scan' });
+      setMigration({ kind: 'scan', ...res.data.data });
+    } catch (err) {
+      setStatus({ type: 'error', message: apiError(err, 'Could not scan the old images.') });
+    } finally {
+      setMigrating('');
+    }
+  };
+
+  // Copies old pictures to the saved Cloudinary account in batches and replaces their
+  // stored links. Safe to run again: finished pictures are skipped, failures keep their
+  // old links and are listed in the report.
+  const migrateOldImages = async () => {
+    if (!window.confirm('Copy every old image to your Cloudinary account and replace the stored links? Nothing is deleted from the old places, and you can run this again safely.')) return;
+    setMigrating('run');
+    setStatus({ type: '', message: '' });
+    let migrated = 0;
+    let documentsChanged = 0;
+    const failures = [];
+    try {
+      for (let round = 0; round < 200; round += 1) {
+        const res = await apiSecure.post('/image-storage/migrate', { mode: 'run', batch: 20 });
+        const report = res.data.data;
+        migrated += report.migrated;
+        documentsChanged += report.documentsChanged;
+        failures.push(...report.results.filter((r) => r.status === 'failed'));
+        setMigration({ kind: 'run', ...report, migrated, documentsChanged, failures });
+        if (!report.remaining || !report.migrated) break; // done, or only failures left
+      }
+      setStatus({ type: 'success', message: `Migration finished: ${migrated} image(s) copied to your Cloudinary account${failures.length ? `, ${failures.length} could not be copied (old links kept)` : ''}.` });
+    } catch (err) {
+      setStatus({ type: 'error', message: apiError(err, 'Migration stopped — run it again to continue where it left off.') });
+    } finally {
+      setMigrating('');
     }
   };
 
@@ -252,6 +295,57 @@ export default function ImageStorageSettings() {
                     )}
                   </div>
                 </div>
+              </div>
+
+              <div className="rounded-xl border border-line/10 bg-canvas p-4">
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <FaImages aria-hidden className="text-primary-600 dark:text-primary-400" /> Migrate old images to my Cloudinary
+                </h3>
+                <p className="mt-1 text-xs leading-relaxed text-subtle">
+                  Copies every picture that is not on your saved Cloudinary account — the previous Cloudinary account, Google Drive,
+                  site files and external links — into your account, then replaces the stored links everywhere (news, gallery,
+                  executives, alumni, profiles, About/projects). Nothing is deleted from the old places. Scan first to see the counts;
+                  migration runs in batches and is safe to run again.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button size="sm" variant="secondary" onClick={scanOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings'}>
+                    {migrating === 'scan' ? 'Scanning…' : 'Scan old images (dry run)'}
+                  </Button>
+                  <Button size="sm" onClick={migrateOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings'}>
+                    {migrating === 'run' ? 'Migrating…' : 'Migrate old images now'}
+                  </Button>
+                </div>
+                {cloudinary.source !== 'settings' && (
+                  <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">Save your own Cloudinary account above first, then scan/migrate.</p>
+                )}
+                {migration && (
+                  <div className="mt-3 rounded-lg border border-line/10 bg-surface p-3 text-xs leading-relaxed text-body">
+                    <p>
+                      <strong>{migration.toMigrate ?? migration.remaining}</strong> image(s) to migrate ·{' '}
+                      <strong>{migration.alreadyNew || 0}</strong> already on your account ({migration.cloudName})
+                      {migration.oldCloudNames?.length ? <> · old Cloudinary account(s): {migration.oldCloudNames.join(', ')}</> : null}
+                    </p>
+                    <p className="mt-1 text-subtle">
+                      By source:{' '}
+                      {Object.entries(migration.bySource || {})
+                        .map(([source, count]) => `${source} ${count}`)
+                        .join(' · ') || 'none'}
+                    </p>
+                    {migration.kind === 'run' && (
+                      <p className="mt-1">
+                        Copied so far: <strong>{migration.migrated}</strong> · documents updated: <strong>{migration.documentsChanged}</strong> ·
+                        remaining: <strong>{migration.remaining}</strong>
+                      </p>
+                    )}
+                    {migration.failures?.length > 0 && (
+                      <ul className="mt-2 list-disc space-y-1 pl-4 text-red-600 dark:text-red-400">
+                        {migration.failures.slice(0, 20).map((f) => (
+                          <li key={f.url} className="break-all">{f.url} — {f.error}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
 
               <Alert type={status.type || 'info'}>{status.message}</Alert>

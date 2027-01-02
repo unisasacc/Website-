@@ -8,6 +8,7 @@ import { cache } from 'react';
 import { cachedPublic } from '@/lib/public-cache';
 import connectDB from '@/lib/db';
 import GalleryPhoto from '@/models/GalleryPhoto';
+import ImageMigration from '@/models/ImageMigration';
 import Post from '@/models/Post';
 import { DEFAULT_ALBUM, imageSize, scanGalleryFolder } from '@/lib/gallery';
 import { addLink } from '@/server/services/drive.service';
@@ -49,6 +50,10 @@ export async function importFolder({ userId } = {}) {
   const onDisk = new Set(files.map((f) => f.src));
   const records = await GalleryPhoto.find({ source: 'folder' }).select('src deletedAt').lean();
   const known = new Set(records.map((p) => p.src));
+  // Folder photos already migrated to Cloudinary (Settings → Image Storage) must not come
+  // back as duplicates just because their file is still in public/gallery.
+  const migrated = await ImageMigration.find({ status: 'done', oldUrl: { $in: files.map((f) => f.src) } }).select('oldUrl').lean().catch(() => []);
+  migrated.forEach((m) => known.add(m.oldUrl));
 
   const stale = records.filter((p) => !onDisk.has(p.src)).map((p) => p._id);
   const removed = stale.length ? (await GalleryPhoto.deleteMany({ _id: { $in: stale } })).deletedCount : 0;
