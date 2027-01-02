@@ -16,6 +16,8 @@
 // are replaced only after a successful upload, and a failed picture keeps its old link and is
 // reported. Work happens in batches so a request never runs into the hosting time limit.
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import mongoose from 'mongoose';
@@ -27,6 +29,7 @@ import { uploadImageBuffer } from '@/server/services/cloudinary.service';
 import { openFile as openDriveFile } from '@/server/services/drive.service';
 import { locateUpload } from '@/server/services/upload.service';
 import { encodeImage, sniffImage } from '@/lib/image-encode';
+import { isPrivateIp, parsePublicHttpUrl } from '@/lib/url-safety';
 
 const IMAGE_EXT = /\.(?:jpe?g|png|webp|gif|avif|svg)(?:[?#].*)?$/i;
 const CLOUDINARY_URL = /^https?:\/\/res\.cloudinary\.com\/([^/]+)\/(image)\/upload\/[^\s"'<>)\]]+$/i;
@@ -178,18 +181,68 @@ export async function scanOldImages() {
   };
 }
 
+// SSRF guard: a stored image address is untrusted input (anyone who could save a
+// photo link could store one). Only public http(s) URLs are fetched, the host must
+// resolve exclusively to public addresses, and every redirect hop is re-checked.
+// (Residual risk: DNS could answer differently between check and connect — the
+// fetch itself is the second resolution. Acceptable here because migration is
+// admin-only and the response must still sniff as an image before anything is kept.)
+async function assertPublicHost(url) {
+  const parsed = parsePublicHttpUrl(url);
+  if (!parsed) throw new Error('Blocked: image address is not a public http(s) URL.');
+  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(host)) {
+    if (isPrivateIp(host)) throw new Error('Blocked: image address points to a private IP.');
+    return parsed;
+  }
+  const records = await dns.lookup(host, { all: true }).catch(() => []);
+  if (!records.length) throw new Error('Image host could not be resolved.');
+  if (records.some((r) => isPrivateIp(r.address))) throw new Error('Blocked: image host resolves to a private IP.');
+  return parsed;
+}
+
 async function fetchBytes(url, origin) {
-  const res = await fetch(url, {
-    redirect: 'follow',
-    signal: AbortSignal.timeout(60_000),
-    headers: { 'User-Agent': 'SACC-Website-Image-Migration' },
-  }).catch(() => null);
-  if (!res?.ok) throw new Error(`Download failed (HTTP ${res?.status || 'no response'}).`);
-  const length = Number(res.headers.get('content-length'));
-  if (length > MAX_DOWNLOAD_BYTES) throw new Error('Picture is larger than 30 MB.');
-  const data = Buffer.from(await res.arrayBuffer());
-  if (data.length > MAX_DOWNLOAD_BYTES) throw new Error('Picture is larger than 30 MB.');
-  return data;
+  let current = String(url);
+  // The site's own origin (cPanel files reachable over HTTP) is the one exception:
+  // it comes from the admin's own request host, and only same-origin paths are built.
+  const ownOrigin = origin && current.startsWith(`${origin}/`);
+  for (let hop = 0; hop <= 3; hop += 1) {
+    if (!ownOrigin || hop > 0) await assertPublicHost(current);
+    const res = await fetch(current, {
+      redirect: 'manual',
+      signal: AbortSignal.timeout(60_000),
+      headers: { 'User-Agent': 'SACC-Website-Image-Migration' },
+    }).catch(() => null);
+    if (res && [301, 302, 303, 307, 308].includes(res.status)) {
+      const next = res.headers.get('location');
+      if (!next) throw new Error('Download failed (redirect without a destination).');
+      current = new URL(next, current).toString();
+      continue;
+    }
+    if (!res?.ok) throw new Error(`Download failed (HTTP ${res?.status || 'no response'}).`);
+    const length = Number(res.headers.get('content-length'));
+    if (length > MAX_DOWNLOAD_BYTES) throw new Error('Picture is larger than 30 MB.');
+    const data = Buffer.from(await res.arrayBuffer());
+    if (data.length > MAX_DOWNLOAD_BYTES) throw new Error('Picture is larger than 30 MB.');
+    return data;
+  }
+  throw new Error('Download failed (too many redirects).');
+}
+
+// A stored local path → absolute file inside public/, or null when it escapes
+// ("/../.env", encoded variants, backslashes). Containment is checked on the
+// resolved path, not on the string.
+function publicFileFor(url) {
+  let rel;
+  try {
+    rel = decodeURIComponent(String(url).split(/[?#]/)[0]);
+  } catch {
+    return null;
+  }
+  if (!rel.startsWith('/') || rel.includes('\\') || rel.includes('\0')) return null;
+  const publicDir = path.resolve(process.cwd(), 'public');
+  const file = path.resolve(publicDir, `.${rel}`);
+  return file === publicDir || file.startsWith(publicDir + path.sep) ? file : null;
 }
 
 // Old address → image bytes, however it is stored today.
@@ -219,7 +272,8 @@ async function download(row, origin) {
     throw new Error('Upload file is not on this server.');
   }
   if (source === 'local') {
-    const file = path.join(process.cwd(), 'public', decodeURIComponent(url.split(/[?#]/)[0]));
+    const file = publicFileFor(url);
+    if (!file) throw new Error('Blocked: local image path escapes the public folder.');
     const data = await fs.readFile(file).catch(() => null);
     if (data) return data;
     if (origin) return fetchBytes(`${origin}${url}`, origin);

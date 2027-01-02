@@ -11,6 +11,8 @@ import { driveIdFromSrc } from '@/lib/drive-link';
 import { todayISO } from '@/lib/news-utils';
 import { cache } from 'react';
 import { cachedPublic } from '@/lib/public-cache';
+import GalleryPhoto from '@/models/GalleryPhoto';
+import { deleteStoredImages } from '@/server/services/media-cleanup.service';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CATEGORY_KEYS = newsCategories.map((c) => c.key).filter((k) => k !== UPCOMING);
@@ -219,6 +221,31 @@ function cleanPost(input, { partial = false } = {}) {
   return data;
 }
 
+// Orphan cleanup: images a post no longer uses (cover replaced, media removed,
+// post deleted) are removed from Cloudinary/Drive/cPanel — unless another post
+// or the gallery still references the same address. Best-effort, never blocks.
+const postImageItems = (post) => [
+  ...(post?.cover ? [{ src: post.cover }] : []),
+  ...(post?.media || []).filter((m) => m?.kind === 'image' && m.src),
+];
+async function cleanupRemovedImages(before, after, postId) {
+  try {
+    const kept = new Set(postImageItems(after).map((i) => i.src));
+    const removed = postImageItems(before).filter((i) => !kept.has(i.src));
+    const orphans = [];
+    for (const item of removed) {
+      const [inPost, inGallery] = await Promise.all([
+        Post.exists({ _id: { $ne: postId }, $or: [{ cover: item.src }, { 'media.src': item.src }] }),
+        GalleryPhoto.exists({ src: item.src, deletedAt: { $exists: false } }),
+      ]);
+      if (!inPost && !inGallery) orphans.push(item);
+    }
+    await deleteStoredImages(orphans);
+  } catch (error) {
+    console.warn('News orphan cleanup failed:', error.message);
+  }
+}
+
 export async function createPost(input, { userId } = {}) {
   const data = cleanPost(input);
   const post = await Post.create({ ...data, createdBy: userId });
@@ -227,6 +254,7 @@ export async function createPost(input, { userId } = {}) {
 
 export async function updatePost(id, input) {
   assertId(id, 'post');
+  const before = await Post.findById(id).select('cover media').lean();
   const data = cleanPost(input, { partial: true });
   const update = { $set: data };
   if (data.type === 'article') {
@@ -235,6 +263,7 @@ export async function updatePost(id, input) {
   }
   const post = await Post.findByIdAndUpdate(id, update, { returnDocument: 'after', runValidators: true }).lean();
   if (!post) throw notFound('Post');
+  if (before && ('cover' in data || 'media' in data)) await cleanupRemovedImages(before, post, id);
   return toPlain(post);
 }
 
@@ -242,6 +271,7 @@ export async function deletePost(id) {
   assertId(id, 'post');
   const post = await Post.findByIdAndDelete(id);
   if (!post) throw notFound('Post');
+  await cleanupRemovedImages(post.toObject(), null, id);
 }
 
 export async function countPosts() {

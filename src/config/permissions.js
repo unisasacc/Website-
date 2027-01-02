@@ -77,6 +77,7 @@ export const PERMISSION_GROUPS = [
       { key: 'certificates.issue', label: 'Issue certificates & manage signers' },
       { key: 'certificates.edit', label: 'Edit certificates & wording' },
       { key: 'certificates.delete', label: 'Delete certificates' },
+      { key: 'certificates.signature', label: 'View / download advisor signature images' },
       { key: 'eventCertificates.view', label: 'View event certificates' },
       { key: 'eventCertificates.create', label: 'Create event certificate events' },
       { key: 'eventCertificates.edit', label: 'Edit event certificates & recipients' },
@@ -174,22 +175,22 @@ export const PERMISSION_SET = new Set(ALL_PERMISSIONS);
 // Roles an admin can configure in the matrix (admin always has everything).
 export const CONFIGURABLE_ROLES = ['faculty', 'student', 'alumni'];
 
-// Used until an admin saves a matrix. Faculty = content-focused; students/alumni keep
-// exactly what they had before (no dashboard access).
+// Used until an admin saves a matrix. Faculty = content-focused (news, gallery,
+// certificates viewing); personal-data areas are OFF by default — membership
+// applications, contact messages, pending alumni and advisor signature images are
+// admin territory unless an admin deliberately grants them in the matrix.
+// Students/alumni keep exactly what they had before (no dashboard access).
 export const DEFAULT_ROLE_PERMISSIONS = {
   faculty: [
     'dashboard.view',
     'news.view', 'news.create', 'news.edit', 'news.publish',
     'executives.view',
-    'alumni.view',
     'gallery.view', 'gallery.upload', 'gallery.edit',
     'about.view',
     'constitution.view',
     'projects.view',
     'certificates.view',
     'eventCertificates.view',
-    'membership.view',
-    'messages.view',
     'media.upload',
   ],
   student: [],

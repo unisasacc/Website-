@@ -86,6 +86,9 @@ export default function LoginView() {
         )}
         <AuthInput label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <AuthInput label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Forgot your password?</Link>
+        </p>
         <div>
           <span className="mb-1.5 block text-sm font-medium text-body">Security check</span>
           <div className="flex items-center gap-2">

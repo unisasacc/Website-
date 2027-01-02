@@ -28,7 +28,13 @@ function profileFields(role, { member = false } = {}) {
         })),
       ];
     }
-    return [formField(`profile.${f.name}`, f)];
+    const field = formField(`profile.${f.name}`, f);
+    // Identity fields are read-only after approval (certificate ownership) — server enforces it too
+    if (['studentId', 'personalEmail'].includes(f.name)) {
+      field.disabled = true;
+      field.help = 'Read-only after approval — ask an admin to change it.';
+    }
+    return [field];
   });
 }
 

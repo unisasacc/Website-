@@ -41,7 +41,22 @@ export default function PasswordForm() {
         <Input label="Confirm new password" name="confirm" type="password" autoComplete="new-password" minLength={8} value={values.confirm} onChange={set('confirm')} required />
         <Alert type={status.type || 'info'}>{status.message}</Alert>
         <Button type="submit" disabled={saving}>{saving ? 'Updating…' : 'Update password'}</Button>
+        <p className="text-xs text-subtle">Changing your password signs out every other device.</p>
       </form>
+      <div className="mt-6 border-t border-line/10 pt-4">
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={saving}
+          onClick={async () => {
+            if (!window.confirm('Sign out on all devices, including this one?')) return;
+            await apiSecure.post('/auth/logout-all').catch(() => {});
+            window.location.assign('/login');
+          }}
+        >
+          Sign out on all devices
+        </Button>
+      </div>
     </Card>
   );
 }

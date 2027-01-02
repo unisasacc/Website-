@@ -25,7 +25,8 @@ const SIGNATURE_MAX_BYTES = 1024 * 1024;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-const randomCode = (year) => `${siteConfig.shortName}-${year}-${Array.from({ length: 6 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('')}`;
+// 10 chars from a 32-char alphabet (~50 bits) — codes issued before this change keep working
+const randomCode = (year) => `${siteConfig.shortName}-${year}-${Array.from({ length: 10 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('')}`;
 export const verifyPath = (code) => `/certificates/${code}`;
 export const pdfPath = (code) => `/api/certificates/pdf/${code}`;
 

@@ -16,6 +16,7 @@ import Skeleton from '@/components/ui/Skeleton';
 import Modal from '@/components/ui/Modal';
 import { Input, Select } from '@/components/forms/FormField';
 import { formatStudentId } from '@/lib/student-id';
+import useAuth from '@/hooks/useAuth';
 
 const WORDING_FIELDS = [
   { name: 'title', label: 'Title', required: true, placeholder: 'Certificate of Appreciation', full: true },
@@ -39,6 +40,7 @@ const stop = (fn) => (e) => {
 
 // One faculty advisor who signs this year's certificates, with their signature image
 function SignerCard({ signer, onChanged, onError }) {
+  const { can } = useAuth();
   const input = useRef(null);
   const [busy, setBusy] = useState(false);
 
@@ -65,9 +67,11 @@ function SignerCard({ signer, onChanged, onError }) {
     <div className="flex flex-col rounded-xl border border-line/10 bg-canvas-2 p-4">
       {/* White like the certificate paper, in both themes */}
       <div className="flex h-20 items-center justify-center rounded-lg border border-dashed border-line/20 bg-white">
-        {signer.hasSignature ? (
+        {signer.hasSignature && can('certificates.signature') ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={`/api/executives/${signer.executive}/signature?v=${signer.signatureVersion}`} alt={`${signer.name}'s signature`} className="max-h-16 max-w-[90%] object-contain" />
+        ) : signer.hasSignature ? (
+          <span className="px-3 text-center text-xs text-neutral-500">Signature uploaded (preview needs the signature permission)</span>
         ) : (
           <span className="px-3 text-center text-xs text-neutral-500">No signature yet — the line stays blank to sign by hand</span>
         )}

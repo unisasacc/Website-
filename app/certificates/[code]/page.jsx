@@ -2,7 +2,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { FaCheckCircle, FaTimesCircle, FaFilePdf, FaSearch } from 'react-icons/fa';
+import { headers } from 'next/headers';
 import { verifyCertificate } from '@/server/services/event-certificate.service';
+import { hitRateLimit } from '@/server/services/rate-limit.service';
+import { getClientIp } from '@/lib/visitor';
 import DarkPageHeader from '@/components/ui/DarkPageHeader';
 import { thumb } from '@/lib/thumbs';
 import { initials } from '@/components/executives/ExecutiveCard';
@@ -23,6 +26,21 @@ export async function generateMetadata({ params }) {
 
 export default async function Page({ params }) {
   const { code } = await params;
+  // Anti-enumeration: generous for a person checking certificates (incl. a shared
+  // campus IP), far too slow to guess codes. Metadata lookups above are not counted.
+  const ip = getClientIp({ headers: await headers() });
+  if ((await hitRateLimit(`cert-verify:${ip}`, { limit: 60, windowMs: 15 * 60 * 1000 })).limited) {
+    return (
+      <div className="min-h-[70vh] bg-canvas text-body">
+        <DarkPageHeader title="Certificate" accent="Verification" breadcrumbs={[{ label: 'Verify Certificate', href: '/certificates' }]} />
+        <div className="container max-w-3xl py-12">
+          <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-6 text-sm text-amber-800 dark:text-amber-200">
+            Too many verification attempts from this connection. Please wait a few minutes and try again.
+          </p>
+        </div>
+      </div>
+    );
+  }
   const cert = await verifyCertificate(code);
   if (!cert) notFound();
 

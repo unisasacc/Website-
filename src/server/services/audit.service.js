@@ -88,6 +88,10 @@ const ENTITIES = [
   [/^\/api\/settings\/payments/, 'Payment methods'],
   [/^\/api\/settings\/certificate/, 'Certificate wording'],
   [/^\/api\/settings\/email$/, 'Email settings'],
+  [/^\/api\/settings\//, 'Settings'],
+  [/^\/api\/roles\/permissions$/, 'Role permissions'],
+  [/^\/api\/image-storage\/migrate$/, 'Image migration'],
+  [/^\/api\/image-storage$/, 'Image storage settings'],
   [/^\/api\/drive$/, 'Google Drive settings'],
   [/^\/api\/profile/, 'Own profile'],
   [/^\/api\/contact/, 'Contact message'],
@@ -95,7 +99,14 @@ const ENTITIES = [
 const VERBS = { create: 'Created', update: 'Updated', delete: 'Deleted' };
 
 export function describeChange(method, path, data) {
+  if (path.startsWith('/api/auth/logout-all')) return { action: 'logout_all', entity: 'Session', summary: 'Signed out on all devices' };
   if (path.startsWith('/api/auth/logout')) return { action: 'logout', entity: 'Session', summary: 'Signed out' };
+  // Media: log the upload lifecycle, not every chunk of a chunked video upload
+  if (path === '/api/uploads' && method === 'POST') return { action: 'create', entity: 'Media upload', summary: 'Uploaded an image' };
+  if (path === '/api/media/uploads' && method === 'POST') return { action: 'create', entity: 'Media upload', summary: 'Started a video upload' };
+  if (/^\/api\/media\/uploads\/[^/]+\/complete$/.test(path)) return { action: 'create', entity: 'Media upload', summary: 'Finished a video upload' };
+  if (/^\/api\/media\/uploads\/[^/]+$/.test(path) && method === 'DELETE') return { action: 'delete', entity: 'Media upload', summary: 'Cancelled / deleted a video upload' };
+  if (path.startsWith('/api/media/')) return null; // chunks and thumbnails: not separate events
   if (path.startsWith('/api/auth/password')) return { action: 'password_change', entity: 'Password', summary: 'Changed their password' };
   const entity = ENTITIES.find(([re]) => re.test(path))?.[1];
   if (!entity) return null;

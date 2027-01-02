@@ -30,7 +30,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const randomCode = (date) =>
-  `${siteConfig.shortName}-E${String(date).slice(2, 4)}-${Array.from({ length: 6 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('')}`;
+  `${siteConfig.shortName}-E${String(date).slice(2, 4)}-${Array.from({ length: 10 }, () => CODE_ALPHABET[crypto.randomInt(CODE_ALPHABET.length)]).join('')}`;
 export const eventPdfPath = (code) => `/api/event-certificates/pdf/${code}`;
 const verifyPath = (code) => `/certificates/${code}`;
 

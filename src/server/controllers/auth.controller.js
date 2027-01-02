@@ -122,7 +122,14 @@ export async function register({ req }) {
     throw error;
   });
   await recordActivity(req, { user, action: 'register', entity: 'Account', entityId: user._id, summary: `Signed up (${str(body.type)}) — waiting for approval` });
-  after(() => Promise.all([mail.sendAccountReceived(user), mail.sendAccountAdminNotice(user, profile)]));
+  after(async () => {
+    const issued = await users.issueEmailVerification(user.email).catch(() => null);
+    await Promise.all([
+      mail.sendAccountReceived(user),
+      mail.sendAccountAdminNotice(user, profile),
+      issued ? mail.sendEmailVerification(issued.user, issued.token) : Promise.resolve(),
+    ]);
+  });
   return created(
     { pending: true, email: user.email },
     'Thanks! Your account is waiting for approval. We have emailed you and will email again as soon as you can sign in.'
@@ -160,6 +167,67 @@ export async function logout() {
 
 export async function changePassword({ req, session }) {
   const { currentPassword, newPassword } = await readJson(req);
-  await users.changePassword(session._id, currentPassword, newPassword);
-  return ok(undefined, 'Password updated.');
+  const user = await users.changePassword(session._id, currentPassword, newPassword);
+  // tokenVersion moved on: re-issue this session, every other device is signed out
+  const response = ok(undefined, 'Password updated. Other devices have been signed out.');
+  setSessionCookie(response, createSessionToken(user));
+  return response;
+}
+
+export async function logoutAll({ session }) {
+  await users.logoutAll(session._id);
+  const response = NextResponse.json({ success: true, message: 'Signed out on all devices.' });
+  clearSessionCookie(response);
+  return response;
+}
+
+// ---------- email verification & password reset ----------
+// Generic answers either way (no account enumeration), rate-limited per IP and
+// per address. If SMTP is not configured the mail simply is not sent and the
+// pages tell the user to contact an admin — nothing breaks.
+
+const mailKey = (kind, email) => `${kind}:${crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex')}`;
+
+async function mailRateLimited(req, kind, email) {
+  const [ipHit, mailHit] = await Promise.all([
+    hitRateLimit(`${kind}-ip:${getClientIp(req)}`, { limit: 10, windowMs: 60 * 60 * 1000 }),
+    hitRateLimit(mailKey(kind, email), { limit: 3, windowMs: 60 * 60 * 1000 }),
+  ]);
+  return ipHit.limited || mailHit.limited;
+}
+
+export async function forgotPassword({ req }) {
+  const { email } = await readJson(req);
+  if (!(await mailRateLimited(req, 'pw-reset', email))) {
+    const issued = await users.issuePasswordReset(email).catch(() => null);
+    if (issued) after(() => mail.sendPasswordReset(issued.user, issued.token));
+  }
+  return ok(undefined, 'If an account exists for that email, a password reset link is on its way. It works once and expires in 1 hour.');
+}
+
+export async function resetPassword({ req }) {
+  const { token, newPassword } = await readJson(req);
+  if ((await hitRateLimit(`pw-reset-use:${getClientIp(req)}`, { limit: 20, windowMs: 60 * 60 * 1000 })).limited) {
+    throw new HttpError(429, 'Too many attempts. Try again later.');
+  }
+  await users.resetPassword(str(token, 200), newPassword);
+  return ok(undefined, 'Password updated. Sign in with your new password.');
+}
+
+export async function requestEmailVerification({ req }) {
+  const { email } = await readJson(req);
+  if (!(await mailRateLimited(req, 'email-verify', email))) {
+    const issued = await users.issueEmailVerification(email).catch(() => null);
+    if (issued && !issued.user.emailVerifiedAt) after(() => mail.sendEmailVerification(issued.user, issued.token));
+  }
+  return ok(undefined, 'If an account exists for that email and still needs verification, a link is on its way.');
+}
+
+export async function verifyEmail({ req }) {
+  const { token } = await readJson(req);
+  if ((await hitRateLimit(`email-verify-use:${getClientIp(req)}`, { limit: 20, windowMs: 60 * 60 * 1000 })).limited) {
+    throw new HttpError(429, 'Too many attempts. Try again later.');
+  }
+  await users.verifyEmail(str(token, 200));
+  return ok(undefined, 'Email verified. Thank you!');
 }

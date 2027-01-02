@@ -30,3 +30,9 @@ npm-debug.log*
 # cPanel package (npm run build:cpanel-npm)
 /cpanel-npm-build
 
+
+# cPanel deployment package + personal photos — never commit (removed in Batch B;
+# build the package locally with npm run build:cpanel-npm instead)
+/usacc-cpanel-npm.tar.gz
+*.tar.gz
+/piicture/

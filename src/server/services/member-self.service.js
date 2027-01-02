@@ -1,14 +1,17 @@
 // Account → Profile → "Membership details": an approved member reads and edits the details they gave on the
 // Join form (stored on their approved MembershipApplication). Name and phone are copied to the login account,
 // department / batch / shift to the student profile, so every page shows the same values.
-// Student ID, login email, Member ID and payment details stay read-only (admins change them in Dashboard → Membership).
+// Student ID, login email, Member ID, gender and payment details stay read-only (admins
+// change them in Dashboard → Membership). Gender especially: the members directory hides
+// female members' contacts from male members based on the approved value, so letting a
+// member flip their own gender would defeat that rule (and expose their own contacts).
 import connectDB from '@/lib/db';
 import MembershipApplication from '@/models/MembershipApplication';
 import User from '@/models/User';
 import StudentProfile from '@/models/StudentProfile';
 import { HttpError } from '@/server/http';
 import { str, toPlain } from '@/server/validate';
-import { BLOOD_GROUPS, GENDER_OPTIONS, MAX_SOFT_SKILLS, SHIFT_OPTIONS, SOFT_SKILLS, TSHIRT_SIZES, batchRange } from '@/config/membership';
+import { BLOOD_GROUPS, MAX_SOFT_SKILLS, SHIFT_OPTIONS, SOFT_SKILLS, TSHIRT_SIZES, batchRange } from '@/config/membership';
 
 const PHONE_RE = /^\+?[\d\s-]{8,20}$/;
 const FIELDS = 'memberId firstName lastName personalEmail phone backupPhone studentId department batch shift gender bloodGroup tshirtSize facebook softSkills experience joinedAt expiresAt reviewedAt';
@@ -37,7 +40,6 @@ export async function updateOwnMembership(userId, input = {}) {
     department: get('department', 120),
     batch: get('batch', 40),
     shift: get('shift', 10),
-    gender: get('gender', 10),
     bloodGroup: get('bloodGroup', 5),
     tshirtSize: get('tshirtSize', 5),
     facebook: get('facebook', 300),
@@ -53,7 +55,6 @@ export async function updateOwnMembership(userId, input = {}) {
   // Their current batch stays allowed even after it leaves the Join form's rolling list
   if (data.batch !== app.batch && !batchRange().includes(data.batch)) throw new HttpError(400, 'Choose your batch from the list.');
   if (data.shift && !SHIFT_OPTIONS.some((s) => s.value === data.shift)) throw new HttpError(400, 'Shift must be Day or Evening.');
-  if (data.gender && !GENDER_OPTIONS.some((g) => g.value === data.gender)) throw new HttpError(400, 'Choose your gender.');
   if (data.bloodGroup && !BLOOD_GROUPS.includes(data.bloodGroup)) throw new HttpError(400, 'Choose a blood group.');
   if (data.tshirtSize && !TSHIRT_SIZES.includes(data.tshirtSize)) throw new HttpError(400, 'Choose a T-shirt size.');
   if (data.softSkills.length > MAX_SOFT_SKILLS) throw new HttpError(400, `Pick at most ${MAX_SOFT_SKILLS} soft skills.`);

@@ -1,6 +1,8 @@
 // Outgoing email. SMTP settings come from Dashboard → Settings → Email (Setting 'email'),
 // falling back to the SMTP_* variables in .env. Senders never throw — they return { sent, error }.
 import nodemailer from 'nodemailer';
+import crypto from 'node:crypto';
+import { hitRateLimit } from '@/server/services/rate-limit.service';
 import { siteConfig } from '@/config/site';
 import { escapeHtml, formatPhone } from '@/lib/utils';
 import { decryptSecret } from '@/lib/secret-box';
@@ -70,6 +72,17 @@ async function send(cfg, { to, subject, html: template, text, replyTo }) {
   }
 }
 
+// Email-bombing guard for mail sent to addresses nobody has verified (public-form
+// auto-replies): a per-recipient daily cap, so a script naming a victim's address
+// on the contact / join / register forms cannot flood their inbox from this site.
+// Admin notices and decision emails (approved/rejected) are not capped here.
+async function unverifiedRecipientAllowed(kind, email, limit = 3) {
+  const key = `mail-${kind}:${crypto.createHash('sha256').update(String(email || '').trim().toLowerCase()).digest('hex')}`;
+  const hit = await hitRateLimit(key, { limit, windowMs: 24 * 60 * 60 * 1000 });
+  if (hit.limited) console.info(`Mail cap: ${kind} auto-reply to a recipient suppressed (daily limit).`);
+  return !hit.limited;
+}
+
 // ---------- layout ----------
 
 const e = (v) => escapeHtml(String(v ?? ''));
@@ -125,6 +138,7 @@ async function applicationRows(app) {
 export async function sendMembershipReceived(app) {
   const cfg = await getMailConfig();
   if (!cfg.notify.membershipReceived) return { sent: false, error: 'Turned off' };
+  if (!(await unverifiedRecipientAllowed('membership-received', app.personalEmail))) return { sent: false, error: 'Recipient daily cap' };
   return send(cfg, {
     to: app.personalEmail,
     subject: `We received your membership application — ${siteConfig.shortName}`,
@@ -214,6 +228,7 @@ function accountRows(user, profile = {}) {
 export async function sendAccountReceived(user) {
   const cfg = await getMailConfig();
   if (!cfg.notify.accountReceived) return { sent: false, error: 'Turned off' };
+  if (!(await unverifiedRecipientAllowed('account-received', user.email))) return { sent: false, error: 'Recipient daily cap' };
   const first = user.name.split(' ')[0];
   return send(cfg, {
     to: user.email,
@@ -344,6 +359,7 @@ export async function sendMemberNowAlumni({ name, email, slug, linkedAccount }) 
 export async function sendContactAutoReply(msg) {
   const cfg = await getMailConfig();
   if (!cfg.notify.contactAutoReply) return { sent: false, error: 'Turned off' };
+  if (!(await unverifiedRecipientAllowed('contact-autoreply', msg.email))) return { sent: false, error: 'Recipient daily cap' };
   return send(cfg, {
     to: msg.email,
     subject: `We received your message — ${siteConfig.shortName}`,
@@ -416,6 +432,7 @@ const REMINDER_COPY = {
 export async function sendDonationReminder(payment, { step = 1, link }) {
   const cfg = await getMailConfig();
   if (!cfg.notify.donationReminder) return { sent: false, error: 'Turned off' };
+  if (!(await unverifiedRecipientAllowed('donation-reminder', payment.email, 5))) return { sent: false, error: 'Recipient daily cap' };
   const copy = REMINDER_COPY[Math.min(Math.max(step, 1), 3)];
   const amount = `${Number(payment.amount || 0).toLocaleString('en-US')} BDT`;
   const first = String(payment.name || '').split(' ')[0];
@@ -432,6 +449,46 @@ export async function sendDonationReminder(payment, { step = 1, link }) {
       button: { label: 'Complete my donation', href: link },
     }),
     text: toText(copy.heading, '', copy.intro, '', `Donation: ${amount}`, `Complete it here: ${link}`, '', 'Already paid? Reply with your transaction ID.'),
+    replyTo: cfg.adminEmail || undefined,
+  });
+}
+
+// ---------- email verification & password reset ----------
+// Sent through the same SMTP settings; when email is off/unconfigured send()
+// returns { sent: false } and the API still answers generically.
+
+export async function sendEmailVerification(user, token) {
+  const cfg = await getMailConfig();
+  const link = `${site()}/verify-email?token=${encodeURIComponent(token)}`;
+  const first = String(user.name || '').split(' ')[0] || 'there';
+  return send(cfg, {
+    to: user.email,
+    subject: `Verify your email — ${siteConfig.shortName}`,
+    html: layout({
+      heading: `Hello ${first}, please verify your email`,
+      intro: `Confirm that <b>${e(user.email)}</b> is your address for the <b>${e(siteConfig.name)}</b> website. The link works once and expires in 3 days.`,
+      body: '<p style="font-size:13px;color:#71717a">Didn’t create an account? You can ignore this email.</p>',
+      button: { label: 'Verify my email', href: link },
+    }),
+    text: toText('Verify your email for the club website:', link, 'The link works once and expires in 3 days.'),
+    replyTo: cfg.adminEmail || undefined,
+  });
+}
+
+export async function sendPasswordReset(user, token) {
+  const cfg = await getMailConfig();
+  const link = `${site()}/reset-password?token=${encodeURIComponent(token)}`;
+  const first = String(user.name || '').split(' ')[0] || 'there';
+  return send(cfg, {
+    to: user.email,
+    subject: `Reset your password — ${siteConfig.shortName}`,
+    html: layout({
+      heading: `Hello ${first}, reset your password`,
+      intro: `Someone asked to reset the password for <b>${e(user.email)}</b> on the <b>${e(siteConfig.name)}</b> website. The link works once and expires in 1 hour. Resetting signs out every existing session.`,
+      body: '<p style="font-size:13px;color:#71717a">Didn’t ask for this? Ignore this email — your password stays unchanged.</p>',
+      button: { label: 'Choose a new password', href: link },
+    }),
+    text: toText('Reset your club website password:', link, 'The link works once and expires in 1 hour.'),
     replyTo: cfg.adminEmail || undefined,
   });
 }

@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { HttpError } from './http';
 import { LINK_KEYS } from '@/models/shared';
 import { slugify } from '@/lib/utils';
+import { isSafeImageSrc } from '@/lib/url-safety';
 
 export const str = (value, max = 500) => (value === undefined || value === null ? '' : String(value).trim().slice(0, max));
 
@@ -53,10 +54,12 @@ const CLEANERS = {
   },
   longtext: (v) => str(v, 5000),
   url: (v) => str(v, 500),
-  // Photo: an uploaded / site path (/uploads/…, /news/…) or a full http(s) link — anything else is dropped
+  // Photo: an uploaded / site path (/uploads/…, /news/…) or a public http(s) link.
+  // Private/loopback/internal hosts, credentials in the URL and ".." paths are dropped,
+  // so a profile photo can never point at an internal address.
   image: (v) => {
     const s = str(v, 500);
-    return /^\/(?!\/)\S*$/.test(s) || /^https?:\/\/\S+$/i.test(s) ? s : '';
+    return s && isSafeImageSrc(s) ? s : '';
   },
   number: (v) => (v === '' || v === null || v === undefined || Number.isNaN(Number(v)) ? undefined : Number(v)),
   boolean: (v) => v === true || v === 'true' || v === 'on',

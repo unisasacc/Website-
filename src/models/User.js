@@ -21,6 +21,18 @@ const UserSchema = new mongoose.Schema(
     status: { type: String, enum: USER_STATUSES, default: 'active' },
     phone: { type: String, trim: true, default: '', maxlength: 30 },
     lastLoginAt: { type: Date },
+    // Bumped on password change / reset / "sign out everywhere" — session tokens carry
+    // the version they were minted with (`tv`) and stop working once it moves on.
+    tokenVersion: { type: Number, default: 0 },
+    // Email ownership: set when the emailed verification link is opened. Existing and
+    // admin-created accounts are not locked out for lacking it; it is shown to admins
+    // a password reset through an emailed link also marks it verified.
+    emailVerifiedAt: { type: Date },
+    // Single-use, expiring links (only the SHA-256 hash is stored)
+    verifyTokenHash: { type: String, select: false },
+    verifyTokenExpires: { type: Date, select: false },
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
   },
   { timestamps: true }
 );

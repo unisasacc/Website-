@@ -34,7 +34,7 @@ export async function update({ req, params, session }) {
     if (body.role !== current.role) throw new HttpError(403, 'You do not have permission to change user roles.');
   }
   const user = await users.updateUser(params.id, body, { actorId: session._id, actorRole: session.role, actorCanRoles: session.can('users.roles') });
-  const profile = body.profile ? await users.updateProfile(user, body.profile) : await users.getProfile(user);
+  const profile = body.profile ? await users.updateProfile(user, body.profile, { allowIdentity: session.role === 'admin' }) : await users.getProfile(user);
   if (user.activated) after(() => mail.sendAccountApproved(user));
   return ok({ user: users.toPublicUser(user), profile }, user.activated ? 'Account approved — we emailed them.' : 'User updated.');
 }

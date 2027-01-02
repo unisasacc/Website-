@@ -14,9 +14,28 @@ const nextConfig = {
   turbopack: { root: projectRoot },
   outputFileTracingRoot: projectRoot,
   images: {
-    // Photo fields accept a pasted link from any site (Facebook, Google Drive, university site…) as well as uploads
-    // (/uploads/… on this server), so https images from any host can be shown and resized.
-    remotePatterns: [{ protocol: 'https', hostname: '**' }],
+    // Host allowlist for the image optimizer (no wildcard: a pasted link must not turn
+    // the optimizer into an open proxy). Uploads live on Cloudinary / Google Drive;
+    // pasted links that still work are Facebook / YouTube thumbnails, the university
+    // and club sites, and the Unsplash fallbacks used on the home page. A photo link
+    // from another host should be uploaded instead so it lands in image storage.
+    remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      { protocol: 'https', hostname: '*.googleusercontent.com' },
+      { protocol: 'https', hostname: 'drive.google.com' },
+      { protocol: 'https', hostname: 'docs.google.com' },
+      { protocol: 'https', hostname: 'drive.usercontent.google.com' },
+      { protocol: 'https', hostname: 'website-pearl-nu-41.vercel.app' },
+      { protocol: 'https', hostname: 'sacc.southasiauni.ac.bd' },
+      { protocol: 'https', hostname: 'southasiauni.ac.bd' },
+      { protocol: 'https', hostname: 'www.southasiauni.ac.bd' },
+      { protocol: 'https', hostname: '*.fbcdn.net' },
+      { protocol: 'https', hostname: 'www.facebook.com' },
+      { protocol: 'https', hostname: 'graph.facebook.com' },
+      { protocol: 'https', hostname: 'i.ytimg.com' },
+      { protocol: 'https', hostname: 'img.youtube.com' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+    ],
     formats: ['image/avif', 'image/webp'],
     // Servers where the image library (sharp) can't run: `npm run build` leaves this marker → photos served as uploaded
     // `npm run build:cpanel` sets NEXT_IMAGE_UNOPTIMIZED=1 and puts the marker in its package
@@ -45,9 +64,29 @@ const nextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-          // No framing by other sites, no <base> / plugin injection, forms only post back here. (Scripts aren't
-          // restricted: Next.js, the theme script and JSON-LD are inline.)
-          { key: 'Content-Security-Policy', value: "frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'" },
+          // Scripts only from this site (Next.js, the theme script and JSON-LD are inline,
+          // hence 'unsafe-inline' — a nonce-based policy is the follow-up; external script
+          // injection and eval are still blocked). Images/media may be pasted https links;
+          // frames only the embeds the site actually uses (YouTube, Drive, Vimeo, Facebook
+          // video, Google Maps). No framing by other sites, no <base> / plugin injection.
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline'",
+              "style-src 'self' 'unsafe-inline'",
+              "img-src 'self' data: blob: https:",
+              "media-src 'self' blob: https:",
+              "font-src 'self' data:",
+              "connect-src 'self' https:",
+              "worker-src 'self' blob:",
+              "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://drive.google.com https://docs.google.com https://player.vimeo.com https://www.facebook.com https://maps.google.com https://www.google.com",
+              "frame-ancestors 'self'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "object-src 'none'",
+            ].join('; '),
+          },
           { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         ],
       },

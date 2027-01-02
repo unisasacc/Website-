@@ -356,6 +356,25 @@ export async function openFile(id, { range } = {}) {
   return { status: res.status === 206 ? 206 : 200, body: res.body, headers };
 }
 
+// Orphan cleanup: delete a file the SITE uploaded (owned) from Drive, its registry
+// row and its image cache. Files added from someone's share link are never deleted.
+// Best-effort — returns false instead of throwing.
+export async function deleteDriveFile(fileId) {
+  try {
+    await connectDB();
+    const doc = await DriveFile.findOne({ fileId }).lean();
+    if (!doc?.owned) return false;
+    await gjson(`${API}/files/${encodeURIComponent(fileId)}`, { method: 'DELETE' });
+    await DriveFile.deleteOne({ fileId });
+    memo.files.delete(fileId);
+    await Promise.all([fs.unlink(cachePath(fileId, 'data')).catch(() => {}), fs.unlink(cachePath(fileId, 'type')).catch(() => {})]);
+    return true;
+  } catch (error) {
+    console.warn('Drive orphan cleanup failed:', error.message);
+    return false;
+  }
+}
+
 // ---------- files added from a share link ----------
 
 const TYPE_BY_EXT = {

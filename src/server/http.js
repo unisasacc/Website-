@@ -73,10 +73,11 @@ export function route(handler, { roles, permission, adminOnly = false, auth = Bo
       let session = getSession(req);
       await connectDB();
       // The cookie only proves who signed in. Status and role are read fresh, so an account that is
-      // pending again (membership moved back to draft), suspended or demoted loses access right away.
+      // pending again (membership moved back to draft), suspended, demoted or signed out
+      // everywhere (tokenVersion moved on) loses access right away.
       if (session) {
-        const user = await User.findById(session._id).select('status role').lean().catch(() => null);
-        session = user?.status === 'active' ? { ...session, role: user.role } : null;
+        const user = await User.findById(session._id).select('status role tokenVersion').lean().catch(() => null);
+        session = user?.status === 'active' && (session.tv || 0) === (user.tokenVersion || 0) ? { ...session, role: user.role } : null;
       }
       if (auth && !session) return fail('Please sign in.', 401);
       if (roles && !roles.includes(session.role)) return fail('You do not have permission to do that.', 403);

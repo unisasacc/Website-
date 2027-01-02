@@ -1,13 +1,15 @@
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE } from './session';
+import { SESSION_COOKIE, JWT_VERIFY_OPTIONS } from './session';
+import connectDB from './db';
+import User from '@/models/User';
 
 // Verifies a session token → { _id, email, name, role } or null
 export function verifySessionToken(token) {
   if (!token || !process.env.JWT_SECRET) return null;
   try {
-    return jwt.verify(token, process.env.JWT_SECRET);
+    return jwt.verify(token, process.env.JWT_SECRET, JWT_VERIFY_OPTIONS);
   } catch {
     return null;
   }
@@ -30,10 +32,21 @@ export function requireAdmin(req) {
   return requireRole(req, ['admin']);
 }
 
-// Session in a server component / layout
+// Session in a server component / layout. Like the API (src/server/http.js), status,
+// role and tokenVersion are read fresh, so a suspended / demoted / signed-out-everywhere
+// account loses page access at once, not when the cookie expires.
 export async function getServerSession() {
   const store = await cookies();
-  return verifySessionToken(store.get(SESSION_COOKIE)?.value);
+  const session = verifySessionToken(store.get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  try {
+    await connectDB();
+    const user = await User.findById(session._id).select('status role tokenVersion').lean();
+    if (!user || user.status !== 'active' || (session.tv || 0) !== (user.tokenVersion || 0)) return null;
+    return { ...session, role: user.role };
+  } catch {
+    return null;
+  }
 }
 
 // Where each role lands after signing in (faculty / anyone with a granted permission → dashboard)

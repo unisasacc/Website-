@@ -23,7 +23,7 @@ const fieldsFor = (batches) => [
   { name: 'lastName', label: 'Last Name', required: true },
   { name: 'phone', label: 'Phone (WhatsApp Number)', type: 'tel', required: true, placeholder: '01XXXXXXXXX' },
   { name: 'backupPhone', label: 'Backup Phone (optional)', type: 'tel', placeholder: 'Enter backup phone number' },
-  { name: 'gender', label: 'Gender', type: 'select', options: choose('Select gender', GENDER_OPTIONS) },
+  { name: 'gender', label: 'Gender', type: 'select', options: choose('Select gender', GENDER_OPTIONS), disabled: true, help: 'Set from your approved application — ask an admin to change it.' },
   { name: 'bloodGroup', label: 'Blood Group', type: 'select', options: choose('Select blood group', BLOOD_GROUPS) },
   { name: 'tshirtSize', label: 'T-Shirt Size', type: 'select', options: choose('Select size', TSHIRT_SIZES) },
   { name: 'facebook', label: 'Facebook Profile (optional)', placeholder: 'facebook.com/yourprofile' },
@@ -83,7 +83,7 @@ export default function MembershipDetailsForm({ onSaved }) {
           <div><dt className="text-xs text-subtle">Member ID</dt><dd className="font-mono font-semibold text-orange-600 dark:text-orange-400">{values.memberId || '—'}</dd></div>
           <div><dt className="text-xs text-subtle">Student ID</dt><dd className="font-mono text-ink">{formatStudentId(values.studentId) || '—'}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-subtle">Email (sign-in)</dt><dd className="truncate text-ink" title={values.personalEmail}>{values.personalEmail}</dd></div>
-          <p className="text-xs text-subtle sm:col-span-3">Ask an admin if your Student ID or email needs to change.</p>
+          <p className="text-xs text-subtle sm:col-span-3">Ask an admin if your Student ID, email or gender needs to change.</p>
         </dl>
 
         <EntityForm fields={fieldsFor(values.batches || [])} values={values} onChange={(n, v) => setValues((s) => setPath(s, n, v))} disabled={saving} />

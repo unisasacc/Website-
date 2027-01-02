@@ -3,14 +3,18 @@ import jwt from 'jsonwebtoken';
 import { isMembersOnlyPath, safeRedirect } from '@/lib/redirect';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://sacc.southasiauni.ac.bd';
+// The site's own domains (the same code serves both). The request's own origin is
+// always allowed too, so a future domain works without a code change.
+const OWN_ORIGINS = [SITE_URL, 'https://sacc.southasiauni.ac.bd', 'https://website-pearl-nu-41.vercel.app'];
 // localhost origins only while developing (npm run dev)
-const ALLOWED_ORIGINS = [SITE_URL, ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:3001'])];
+const ALLOWED_ORIGINS = [...new Set(OWN_ORIGINS), ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://localhost:3001'])];
+const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 // Session payload ({ _id, email, name, role }) or null
 function readSession(token) {
   if (!token || !process.env.JWT_SECRET) return null;
   try {
-    return jwt.verify(token, process.env.JWT_SECRET);
+    return jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'], issuer: 'sacc-website', audience: 'sacc-website-session' });
   } catch {
     return null;
   }
@@ -29,10 +33,19 @@ function redirectToLogin(request, pathname, hadToken) {
 export function proxy(request) {
   const { pathname } = request.nextUrl;
 
-  // 1. CORS for /api routes (role checks happen inside each route)
+  // 1. CORS + CSRF for /api routes (role checks happen inside each route)
   if (pathname.startsWith('/api/')) {
     const origin = request.headers.get('origin');
-    const corsOrigin = origin && ALLOWED_ORIGINS.includes(origin) ? origin : SITE_URL;
+    const ownOrigin = request.nextUrl.origin;
+    const corsOrigin = origin && (ALLOWED_ORIGINS.includes(origin) || origin === ownOrigin) ? origin : SITE_URL;
+
+    // CSRF: cookie-authenticated changes must come from this site. Browsers always
+    // send Origin on mutating fetch/form requests, so a foreign Origin is a cross-site
+    // attempt (SameSite=Lax is the second layer). Requests with no Origin (curl, cron,
+    // server-to-server) carry no ambient cookie authority and are left to route auth.
+    if (MUTATING.has(request.method) && origin && origin !== ownOrigin && !ALLOWED_ORIGINS.includes(origin)) {
+      return NextResponse.json({ success: false, message: 'Cross-site request blocked.' }, { status: 403 });
+    }
 
     if (request.method === 'OPTIONS') {
       return new NextResponse(null, {

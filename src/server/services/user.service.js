@@ -1,4 +1,5 @@
 // Users, roles and the three profile types. Every login is a User; each role has its own profile model.
+import crypto from 'node:crypto';
 import User, { MIN_PASSWORD_LENGTH, ROLES, USER_STATUSES } from '@/models/User';
 import StudentProfile from '@/models/StudentProfile';
 import AdminProfile from '@/models/AdminProfile';
@@ -62,10 +63,20 @@ async function withMemberId(user, profile) {
   return { ...profile, memberId: app?.memberId || '' };
 }
 
-// Saves only the fields allowed for the user's role (see src/config/profiles.js)
-export async function updateProfile(user, input = {}) {
+// Saves only the fields allowed for the user's role (see src/config/profiles.js).
+// Identity fields (studentId, personalEmail) decide certificate ownership — event
+// certificates are matched to an account by exactly these values — so once an
+// account is approved they are read-only for the owner; only an admin edit
+// (`allowIdentity`, from Dashboard → Users) or the pending sign-up itself may set
+// them. A self-edit that tries is ignored for those fields, never an error that
+// would lose the rest of the form.
+const IDENTITY_FIELDS = ['studentId', 'personalEmail'];
+export async function updateProfile(user, input = {}, { allowIdentity = false } = {}) {
   const Model = PROFILE_MODELS[user.role];
   const data = clean(input, profileFieldTypes(user.role));
+  if (!allowIdentity && user.status === 'active') {
+    for (const field of IDENTITY_FIELDS) delete data[field];
+  }
   if (user.role === 'alumni') data.name = user.name; // directory name follows the account name
   const profile = await Model.findOneAndUpdate(
     { user: user._id },
@@ -92,7 +103,7 @@ export async function createUser(input, { profile } = {}) {
   checkPassword(input.password);
   const user = await User.create({ ...data, password: String(input.password) });
   await getProfile(user);
-  if (profile) await updateProfile(user, profile);
+  if (profile) await updateProfile(user, profile, { allowIdentity: true }); // creation (sign-up / admin) sets identity
   return user;
 }
 
@@ -172,6 +183,7 @@ export async function updateUser(id, input, { actorId, actorRole, actorCanRoles 
   if (input.password) {
     checkPassword(input.password);
     user.password = String(input.password);
+    user.tokenVersion = (user.tokenVersion || 0) + 1; // old sessions stop working
   }
   await user.save();
   const activated = wasPending && user.status === 'active';
@@ -201,7 +213,60 @@ export async function changePassword(userId, currentPassword, newPassword) {
   if (!(await user.checkPassword(currentPassword || ''))) throw new HttpError(400, 'Current password is incorrect.');
   checkPassword(newPassword);
   user.password = String(newPassword);
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // every other session is signed out
   await user.save();
+  return user; // caller re-issues this session's cookie with the new version
+}
+
+// "Sign out everywhere": bump tokenVersion so every existing cookie stops working.
+export async function logoutAll(userId) {
+  await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+}
+
+// ---------- email verification & password reset ----------
+// Links carry a random token; only its SHA-256 hash is stored, with an expiry,
+// and using a link clears it (single-use). Issuing returns null for an unknown
+// address so callers can answer generically (no account enumeration).
+
+const hashToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+const newToken = () => crypto.randomBytes(32).toString('base64url');
+
+async function issueToken(email, hashField, expiresField, ttlMs) {
+  const user = await User.findOne({ email: str(email, 160).toLowerCase() });
+  if (!user) return null;
+  const token = newToken();
+  user[hashField] = hashToken(token);
+  user[expiresField] = new Date(Date.now() + ttlMs);
+  await user.save();
+  return { user, token };
+}
+
+export const issueEmailVerification = (email) => issueToken(email, 'verifyTokenHash', 'verifyTokenExpires', 3 * 24 * 60 * 60 * 1000);
+export const issuePasswordReset = (email) => issueToken(email, 'resetTokenHash', 'resetTokenExpires', 60 * 60 * 1000);
+
+export async function verifyEmail(token) {
+  if (!token) throw new HttpError(400, 'This verification link is invalid or has expired. Request a new one from the sign-in page.');
+  const user = await User.findOne({ verifyTokenHash: hashToken(token), verifyTokenExpires: { $gt: new Date() } }).select('+verifyTokenHash +verifyTokenExpires');
+  if (!user) throw new HttpError(400, 'This verification link is invalid or has expired. Request a new one from the sign-in page.');
+  user.emailVerifiedAt = new Date();
+  user.verifyTokenHash = undefined;
+  user.verifyTokenExpires = undefined;
+  await user.save();
+  return user;
+}
+
+export async function resetPassword(token, newPassword) {
+  checkPassword(newPassword);
+  if (!token) throw new HttpError(400, 'This reset link is invalid or has expired. Request a new one.');
+  const user = await User.findOne({ resetTokenHash: hashToken(token), resetTokenExpires: { $gt: new Date() } }).select('+password +resetTokenHash +resetTokenExpires');
+  if (!user) throw new HttpError(400, 'This reset link is invalid or has expired. Request a new one.');
+  user.password = String(newPassword);
+  user.tokenVersion = (user.tokenVersion || 0) + 1; // sign out every existing session
+  user.emailVerifiedAt = user.emailVerifiedAt || new Date(); // the link proved the inbox
+  user.resetTokenHash = undefined;
+  user.resetTokenExpires = undefined;
+  await user.save();
+  return user;
 }
 
 // Removes the login and its student/admin profile. Alumni directory entries are kept but unlinked.

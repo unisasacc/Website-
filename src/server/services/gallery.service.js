@@ -13,6 +13,7 @@ import Post from '@/models/Post';
 import { DEFAULT_ALBUM, imageSize, scanGalleryFolder } from '@/lib/gallery';
 import { addLink } from '@/server/services/drive.service';
 import { storeImage } from '@/server/services/upload.service';
+import { deleteStoredImage } from '@/server/services/media-cleanup.service';
 import { HttpError } from '@/server/http';
 import { assertId, notFound, str, toPlain } from '@/server/validate';
 
@@ -201,13 +202,33 @@ export async function addFromDrive(input = {}, { userId } = {}) {
   return { added: photos.length, photos, errors };
 }
 
+// Orphan cleanup for a replaced/deleted photo: remove the stored file unless the
+// same address is still used by a news post or another gallery photo. Folder and
+// news-sourced photos own no external file. Never blocks the main operation.
+async function cleanupPhotoFile(row, { exceptId } = {}) {
+  try {
+    if (!row || ['folder', 'news', 'upload'].includes(row.source)) return;
+    const src = row.src || '';
+    if (src) {
+      const [inPost, inGallery] = await Promise.all([
+        Post.exists({ $or: [{ cover: src }, { 'media.src': src }] }),
+        GalleryPhoto.exists({ src, _id: { $ne: exceptId || row._id }, ...NOT_DELETED }),
+      ]);
+      if (inPost || inGallery) return;
+    }
+    await deleteStoredImage(row);
+  } catch (error) {
+    console.warn('Gallery orphan cleanup failed:', error.message);
+  }
+}
+
 // "Change picture": the new picture goes to the default image storage (Settings → Image Storage)
 export async function replaceImage(id, form, { userId } = {}) {
   assertId(id, 'photo');
   const photo = form.get('photo');
   if (!photo || typeof photo === 'string' || !photo.size) throw new HttpError(400, 'Choose a photo to upload.');
   if (photo.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The photo must be 10 MB or smaller.');
-  const existing = await GalleryPhoto.findOne({ _id: id, ...NOT_DELETED }).select('_id').lean();
+  const existing = await GalleryPhoto.findOne({ _id: id, ...NOT_DELETED }).lean();
   if (!existing) throw notFound('Photo');
   const stored = await storeImage(Buffer.from(await photo.arrayBuffer()), { folder: 'gallery', name: photo.name, userId });
   const row = await GalleryPhoto.findOneAndUpdate(
@@ -234,6 +255,7 @@ export async function replaceImage(id, form, { userId } = {}) {
     { returnDocument: 'after' }
   ).lean();
   if (!row) throw notFound('Photo');
+  if (existing.src !== row.src) await cleanupPhotoFile(existing, { exceptId: id });
   return toAdmin(row);
 }
 
@@ -261,7 +283,11 @@ export async function deletePhoto(id) {
   if (!row) throw notFound('Photo');
   // Folder photos are remembered as deleted so "Import folder" doesn't add them back
   if (row.source === 'folder') await GalleryPhoto.updateOne({ _id: id }, { $set: { deletedAt: new Date() }, $unset: { image: 1 } });
-  else await row.deleteOne();
+  else {
+    const plain = row.toObject();
+    await row.deleteOne();
+    await cleanupPhotoFile(plain);
+  }
 }
 
 // ---------- news images ----------
@@ -298,8 +324,9 @@ export async function newsImages() {
 function dimensionsOf(src) {
   if (src.startsWith('/') && !src.startsWith('//')) {
     try {
-      const file = path.join(process.cwd(), 'public', decodeURIComponent(src.split('?')[0]));
-      if (file.startsWith(path.join(process.cwd(), 'public'))) {
+      const publicDir = path.resolve(process.cwd(), 'public');
+      const file = path.resolve(publicDir, `.${decodeURIComponent(src.split('?')[0])}`);
+      if (file.startsWith(publicDir + path.sep)) {
         const size = imageSize(fs.readFileSync(file));
         if (size?.width) return size;
       }
