@@ -14,7 +14,9 @@ import { apiError } from '@/lib/api-client';
  * onSubmit / onDelete may throw an axios error — its message is shown in the dialog.
  * Mount it with a `key` per record so the form resets when switching records.
  */
-export default function CrudModal({ open, title, fields, initial = {}, onSubmit, onDelete, deleteLabel = 'Delete', deleteMessage, onClose, submitLabel = 'Save', size }) {
+// `readOnly` + `readOnlyReason`: the user may look but lacks the edit permission —
+// fields are disabled and Save explains why instead of failing on the server.
+export default function CrudModal({ open, title, fields, initial = {}, onSubmit, onDelete, deleteLabel = 'Delete', deleteMessage, onClose, submitLabel = 'Save', size, readOnly = false, readOnlyReason }) {
   const [values, setValues] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,13 +53,14 @@ export default function CrudModal({ open, title, fields, initial = {}, onSubmit,
               <Button variant="danger" className="mr-auto" onClick={() => setConfirming(true)} disabled={busy}>{deleteLabel}</Button>
             )}
             <Button variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" form="crud-form" disabled={busy}>{busy ? 'Saving…' : submitLabel}</Button>
+            <Button type="submit" form="crud-form" disabled={busy || readOnly} title={readOnly ? readOnlyReason : undefined}>{busy ? 'Saving…' : submitLabel}</Button>
           </>
         }
       >
         <form id="crud-form" onSubmit={submit} className="space-y-4">
           <Alert type="error">{error}</Alert>
-          <EntityForm fields={typeof fields === 'function' ? fields(values) : fields} values={values} onChange={(name, value) => setValues((s) => setPath(s, name, value))} disabled={busy} />
+          <EntityForm fields={typeof fields === 'function' ? fields(values) : fields} values={values} onChange={(name, value) => setValues((s) => setPath(s, name, value))} disabled={busy || readOnly} />
+          {readOnly && readOnlyReason && <p className="text-xs text-subtle">{readOnlyReason}</p>}
         </form>
       </Modal>
       <ConfirmDialog

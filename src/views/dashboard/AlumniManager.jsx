@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { FaPlus, FaUserGraduate, FaCheckCircle, FaHourglassHalf, FaCheck, FaTimes, FaEyeSlash, FaStar, FaRegStar } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
 import usePagination from '@/hooks/usePagination';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
@@ -111,6 +112,7 @@ function RejectDialog({ alumnus, onClose, onDone }) {
 
 // Requests to become alumni sent earlier by students (the student form was removed). Approve = their account becomes alumni.
 function AlumniRequests({ onApproved }) {
+  const { can } = useAuth();
   const { data: requests, setData: setRequests, loading } = useApi('/alumni-requests?status=pending', { initialData: [], select: (res) => res.data || [] });
   const [notes, setNotes] = useState({});
   const [busy, setBusy] = useState(null);
@@ -160,8 +162,8 @@ function AlumniRequests({ onApproved }) {
                 placeholder="Note to the student (optional)"
                 className="h-9 rounded-lg border border-line/15 bg-surface px-3 text-sm text-ink placeholder-faint focus:border-primary-500 focus:outline-none sm:w-56"
               />
-              <Button size="sm" onClick={() => decide(r, 'approved')} disabled={busy === r._id}><FaCheck /> Approve</Button>
-              <Button size="sm" variant="secondary" onClick={() => decide(r, 'rejected')} disabled={busy === r._id}><FaTimes /> Reject</Button>
+              <Button size="sm" onClick={() => decide(r, 'approved')} disabled={busy === r._id || !can('alumni.approve')} title={can('alumni.approve') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaCheck /> Approve</Button>
+              <Button size="sm" variant="secondary" onClick={() => decide(r, 'rejected')} disabled={busy === r._id || !can('alumni.approve')} title={can('alumni.approve') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaTimes /> Reject</Button>
             </div>
           </li>
         ))}
@@ -171,6 +173,7 @@ function AlumniRequests({ onApproved }) {
 }
 
 export default function AlumniManager() {
+  const { can } = useAuth();
   const { data: rows, setData: setRows, loading, error, reload } = useApi('/alumni?all=1', { initialData: [], select: (res) => res.data || [] });
   const [search, setSearch] = useState('');
   const [approved, setApproved] = useState('all');
@@ -243,7 +246,8 @@ export default function AlumniManager() {
           onClick={(e) => toggleFeatured(a, e)}
           aria-pressed={Boolean(a.spotlight)}
           aria-label={a.spotlight ? `Remove ${a.name} from featured alumni` : `Feature ${a.name}`}
-          title={a.spotlight ? 'Featured — click to remove' : 'Click to feature in the /alumni slideshow'}
+          disabled={!can('alumni.edit')}
+          title={!can('alumni.edit') ? 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).' : a.spotlight ? 'Featured — click to remove' : 'Click to feature in the /alumni slideshow'}
           className={a.spotlight ? 'text-lg text-amber-500 hover:text-amber-600' : 'text-lg text-faint hover:text-amber-500'}
         >
           {a.spotlight ? <FaStar /> : <FaRegStar />}
@@ -278,7 +282,7 @@ export default function AlumniManager() {
           ) : (
             <Badge color={a.approved ? 'green' : a.rejectReason ? 'red' : 'amber'}>{a.approved ? 'listed' : a.rejectReason ? 'rejected' : 'pending'}</Badge>
           )}
-          <button type="button" onClick={(e) => toggleApproved(a, e)} className="text-xs font-medium text-primary-600 dark:text-primary-400 hover:underline">
+          <button type="button" onClick={(e) => toggleApproved(a, e)} disabled={!can('alumni.approve')} title={can('alumni.approve') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'} className="text-xs font-medium text-primary-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-primary-400">
             {a.approved ? 'Hide' : 'Approve'}
           </button>
           {!a.approved && (
@@ -288,7 +292,9 @@ export default function AlumniManager() {
                 e.stopPropagation();
                 setRejecting(a);
               }}
-              className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
+              disabled={!can('alumni.approve')}
+              title={can('alumni.approve') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}
+              className="text-xs font-medium text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400"
             >
               Reject
             </button>
@@ -303,7 +309,7 @@ export default function AlumniManager() {
       <PageTitle
         title="Alumni"
         description="Entries in the public Alumni directory. Alumni who sign up appear here as pending until approved."
-        actions={<Button onClick={() => setEditing({ approved: true })}><FaPlus /> Add alumnus</Button>}
+        actions={can('alumni.create') ? <Button onClick={() => setEditing({ approved: true })}><FaPlus /> Add alumnus</Button> : <Button disabled title="You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions)."><FaPlus /> Add alumnus</Button>}
       />
 
       <StatGrid>
@@ -356,7 +362,9 @@ export default function AlumniManager() {
           fields={FIELDS}
           initial={editing}
           onSubmit={save}
-          onDelete={editing._id ? remove : undefined}
+          readOnly={editing._id ? !can('alumni.edit') : !can('alumni.create')}
+          readOnlyReason="You can view this entry, but your role cannot save alumni changes — ask an admin (Dashboard → Roles & Permissions)."
+          onDelete={editing._id && can('alumni.delete') ? remove : undefined}
           deleteLabel={editing.user ? 'Delete entry / revert to student' : 'Delete entry'}
           deleteMessage={
             editing.user

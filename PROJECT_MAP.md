@@ -1,13 +1,13 @@
-# Project Map — USACC Website
+# Project Map — SACC Website
 
-University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) · React 19 · motion (animations) · **JavaScript only (no TypeScript)** · Tailwind 3 · MongoDB/Mongoose · JWT cookie auth.
+South Asia Computer Club (SACC), University of South Asia. (`USACC` survives only in legacy identifiers/paths such as the Cloudinary folder and package names.) Next.js 16 (App Router, Turbopack) · React 19 · motion (animations) · **JavaScript only (no TypeScript)** · Tailwind 3 · MongoDB/Mongoose · JWT cookie auth.
 
 - Import alias: `@/*` → `src/*` (e.g. `@/lib/db`, `@/components/ui/Button`)
 - Routes live in `app/`; everything else lives in `src/`
 - Route files stay thin: `app/**/page.jsx` renders a view from `src/views/` (dashboard/login) or composes `src/components/ui/*` (public pages)
 - **Light / dark mode everywhere:** never use fixed greys (`bg-white`, `text-gray-700`, `bg-neutral-900`…). Use the theme tokens from [tailwind.config.js](tailwind.config.js): `bg-canvas` (page), `bg-canvas-2`, `bg-surface` (cards), `bg-surface-2`, `text-ink` (headings), `text-ink-2`, `text-body`, `text-muted`, `text-subtle`, `text-faint`, `border-line/10` (hairlines; `bg-line/5` tints). Values live in [src/styles/globals.css](src/styles/globals.css) (`:root` = light, `.dark` = dark). Accent text: `text-orange-600 dark:text-orange-400`. Keep `text-white` only on brand gradients / photos.
 - **Responsive:** phones (< md) get stacked cards instead of tables (`DataTable`), bottom-sheet dialogs (`Modal`), a full-screen menu (`Navbar`); wide screens widen containers (`2xl:max-w-screen-2xl`) and scale type up from 1920px
-- **Hosting:** cPanel (Setup Node.js App / Passenger, startup file `server.js`) — step-by-step in [DEPLOY_CPANEL.md](DEPLOY_CPANEL.md)
+- **Hosting:** Vercel (current production) and cPanel (Setup Node.js App / Passenger, package startup file `app.js`; repo entry `server.js`) — step-by-step in [DEPLOY_CPANEL.md](DEPLOY_CPANEL.md). GitHub `main` first, then deploy.
 - `npm run dev` · `npm run build` (= [scripts/build.js](scripts/build.js): `next build`; on servers with a memory cap (CloudLinux) a gentle webpack build, WebAssembly fallbacks only if native binaries can't load) · `npm run build:webpack` · `npm run lint` · `npm run pack:cpanel` (upload package) · `npm start` (= `node server.js`; refuses to start without a build) · `npm run build:low-memory` · `npm run seed` (first accounts from `SEED_*` env only — no demo accounts/default passwords; refuses remote/production DB without `SEED_ALLOW_REMOTE=true`) · `npm run create-admin` (one admin from `CREATE_ADMIN_*` env)
 - **Roles:** `admin` = full access always · `faculty` = teachers, dashboard limited by **Dashboard → Roles & Permissions** (matrix in MongoDB `Setting` key `rolePermissions`; catalog/defaults in `src/config/permissions.js`, service `src/server/services/permissions.service.js`, UI `RolesManager.jsx`, API `/api/roles/permissions`) · `student` (StudentProfile) · `alumni` (AlumniProfile, listed in the directory once approved). Admin+faculty share AdminProfile. Faculty sign-ups (`/register?type=faculty`) now get role `faculty` (pending approval); existing admins unchanged. API routes declare `{ permission: 'news.create' }` in `route()` — permissions resolve fresh from the role per request, so matrix changes apply without re-login; sidebar/pages hide sections without the view permission.
 - **Backend layers:** `app/api/**/route.js` (thin) → `src/server/controllers/` (HTTP) → `src/server/services/` (DB logic + input cleaning) → `src/models/` (Mongoose). Public pages call services directly.
@@ -58,8 +58,8 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | Home page layout / sections | [src/components/home/](src/components/home/) |
 | Global CSS | [src/styles/globals.css](src/styles/globals.css) |
 | Site-wide `<head>`/metadata | [app/layout.jsx](app/layout.jsx) |
-| Protect routes / CORS / login redirect | [proxy.js](proxy.js) (Next 16's replacement for middleware): `/dashboard` admins only, `/account` any signed-in user |
-| Add a public page | `app/<route>/page.jsx` + link in `mainNav` + entry in [app/sitemap.js](app/sitemap.js) |
+| Protect routes / CORS / login redirect | [proxy.js](proxy.js) (Next 16's replacement for middleware): `/dashboard` needs dashboard access (admin or any granted permission; pages/APIs then check the specific permission), `/account` and `/members` any signed-in user (visitors → `/login?from=…` and back), CSRF origin check on cookie-authenticated writes |
+| Add a public page | `app/<route>/page.jsx` + link in `mainNav` (members-only pages: `auth: true`, kept out of footer/sitemap, visitors redirect to login with return) |
 | Add a dashboard page | `app/dashboard/<route>/page.jsx` → view in `src/views/dashboard/` + link in `dashboardNav` |
 | Add an API endpoint | `app/api/<name>/route.js` exporting `route(controller.fn, { permission: 'module.action' })` from [src/server/http.js](src/server/http.js) (add the key to `src/config/permissions.js`); logic in a controller + service |
 | Add a database collection | `src/models/<Name>.js` (use the `mongoose.models.X \|\| mongoose.model(...)` pattern) |
@@ -67,14 +67,14 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | Email (SMTP host/port/user/pass/from, which emails are sent) | Dashboard → **Settings → Email**; stored in `Setting` key `email` (password AES-encrypted via [src/lib/secret-box.js](src/lib/secret-box.js)); templates + senders in [src/server/services/mail.service.js](src/server/services/mail.service.js) — join received/approved/rejected, contact auto-reply, club-inbox notices |
 | Navbar avatar / account dropdown | [src/components/layout/UserMenu.jsx](src/components/layout/UserMenu.jsx) (fed by `GET /api/auth/session`) |
 | Visitor tracking | `useVisitorLog` in [src/components/layout/AppShell.jsx](src/components/layout/AppShell.jsx) → [app/api/visitor/log/route.js](app/api/visitor/log/route.js) |
-| Login / register / session | [src/server/controllers/auth.controller.js](src/server/controllers/auth.controller.js), [src/lib/session.js](src/lib/session.js), [src/lib/auth-guard.js](src/lib/auth-guard.js), [src/providers/AuthProvider.jsx](src/providers/AuthProvider.jsx) |
+| Login / register / session | [src/server/controllers/auth.controller.js](src/server/controllers/auth.controller.js), [src/lib/session.js](src/lib/session.js) (JWT cookie + `tokenVersion`: password change/reset revokes other sessions), [src/lib/auth-guard.js](src/lib/auth-guard.js), [src/providers/AuthProvider.jsx](src/providers/AuthProvider.jsx) (`can(permission)` for gating dashboard action buttons). Email verification (`/verify-email`) and password reset (`/forgot-password` → `/reset-password`, hashed single-use expiring tokens) are in the auth controller/service |
 | Environment variables | [.env.example](.env.example) |
 
 ## Root files
 
 | File | Purpose |
 | --- | --- |
-| `next.config.js` | Security headers; pins `turbopack.root` (project is nested inside another Next app's folder); images from any https host (pasted photo links) |
+| `next.config.js` | Security headers (incl. CSP); pins `turbopack.root`; remote images only from the allowlisted hosts (Cloudinary/Drive/site uploads — pasted links elsewhere are rejected) |
 | `server.js` | cPanel / Passenger startup file (custom Next.js server on `PORT`); refuses to start without a complete build or with a build from another Next.js version (`.next/NEXT_VERSION`, written by `scripts/build.js`) — prints what to do. `next` (**16.2.12 — the last release whose native compiler runs on glibc 2.17; 16.3+ needs glibc 2.30, which CloudLinux 7/8 cPanel servers lack. Don't upgrade past 16.2.x while hosting there**), `react`, `react-dom` are pinned to exact versions in `package.json` so every server installs the same ones |
 | `DEPLOY_CPANEL.md` | How to deploy, update, back up uploads, cron for reminders, SEO checklist |
 | `scripts/build.js` | `npm run build`: Turbopack normally; on a per-process memory cap (CloudLinux) or `--low-memory`: webpack + low resources (`NEXT_LOW_RESOURCES=1` → one process, webpack memory optimizations in `next.config.js`, 1 GB heap); WebAssembly compiler + `--disable-wasm-trap-handler` only if the native SWC can't load; `@img/sharp-wasm32` if sharp can't load; writes `.next/NEXT_VERSION`; writes `.image-unoptimized` (→ `images.unoptimized`) when sharp can't load at all |
@@ -94,7 +94,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | `public/gallery/` | Gallery photos — everything here shows on `/gallery` and the home page preview (newest 6) |
 | `public/news/` | News post cover photos |
 | `public/about/` | About page photos (`inauguration-2024.jpg`) |
-| `public/projects/` | Home page "Project Showcase" photos (one per project, set in `projects` in `src/data/home.js`) |
+| `public/projects/` | Sample Project Showcase photos; the live cards come from Dashboard → Project Showcase (`Setting` key `projects`, defaults in settings.service — names only, student IDs are never shown publicly). `/projects` redirects to the home-page showcase (`/#projects`) |
 | `public/executives/` | Committee photos, one per person (`<slug>.jpg`, 600×600) |
 | `AGENTS.md` / `CLAUDE.md` | Agent instructions (the Next.js block in AGENTS.md is auto-regenerated by `next dev`) |
 
@@ -423,3 +423,25 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 - Dynamic route `params` are async: `const { slug } = await params;`
 - Add `'use client'` only to components that need hooks or the browser
 - Keep this map up to date when you add, move, or delete files
+
+## Current reality (Batch A–C, Jan 2027)
+
+- **Roles:** `admin` (full, cannot be limited) · `faculty` (dashboard limited by the Roles &
+  Permissions matrix; admin-only permissions such as users/settings/storage credentials can
+  never be granted) · `student` · `alumni` (no dashboard by default). Dashboard action
+  buttons are gated with `can()` (hide/disable-with-reason); the API enforces the same
+  permissions server-side.
+- **Accounts:** email verification + password reset by emailed single-use links;
+  `tokenVersion` sessions (password change signs out other sessions); rate limiting on
+  auth/forms; SSRF guards and an image-host allowlist on pasted links.
+- **Image storage:** one selectable default — Cloudinary / Google Drive / cPanel
+  (`UPLOAD_DIR`, outside the deploy folder) — in Dashboard → Settings → Image Storage,
+  with an idempotent old-image migration. News editor is the shared Word-like
+  `RichEditor` (sanitized HTML); cover/gallery duplicate images are deduped on save and
+  inline duplicates warned about in the editor; inline alt text comes from the caption.
+- **Public data:** executive profiles never show student IDs; the Club Members directory
+  (`/members`) is signed-in only with the gender privacy rule; committee year/member
+  counts on the home page are derived from the newest committee in MongoDB.
+- **Defaults:** membership joining fee default 200 BDT (live value in Settings);
+  `src/data/seed/alumni.js` is intentionally empty (fictional samples removed — seed
+  creates only first accounts from `SEED_*` env).

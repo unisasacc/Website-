@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { FaHandHoldingHeart, FaArrowLeft, FaArrowRight, FaCheckCircle, FaPaperPlane } from 'react-icons/fa';
 import { api, apiError } from '@/lib/api-client';
-import { cn } from '@/lib/utils';
+import { cn, formatBDT } from '@/lib/utils';
 import { kindOf } from '@/config/payment-methods';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
@@ -11,7 +11,7 @@ import { Input, Textarea } from '@/components/forms/FormField';
 import PayTo, { KIND_ICONS } from './PayTo';
 
 const PRESETS = [500, 1000, 2000, 5000];
-const bdt = (n) => `${Number(n || 0).toLocaleString('en-US')} BDT`;
+const bdt = formatBDT; // shared helper in @/lib/utils
 const EMPTY = { name: '', email: '', phone: '', batch: '', amount: '1000', note: '', method: '', paidFrom: '', transactionId: '' };
 // The unfinished donation of this browser (so going back / reopening updates it instead of starting a new one)
 const TOKEN_KEY = 'sacc-donation-token';

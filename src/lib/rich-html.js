@@ -244,7 +244,7 @@ export function blocksToHtml(blocks = []) {
       case 'image': {
         const src = safeUrl(b.src, { image: true });
         if (!src) return '';
-        return `<figure class="rich-image"><img src="${escapeHtml(src)}" alt="${escapeHtml(b.alt || '')}">${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+        return `<figure class="rich-image"><img src="${escapeHtml(src)}" alt="${escapeHtml(b.caption || b.alt || '')}">${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
       }
       case 'table': {
         const head = (b.headers || []).map((h) => `<th>${inlineToHtml(h)}</th>`).join('');

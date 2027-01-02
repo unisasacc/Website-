@@ -150,11 +150,12 @@ export default function RichEditor({
       setUploading(`Uploading photo ${done + 1} of ${images.length}…`);
       try {
         const data = await uploadImageData(file, folder); // → Settings default image storage
-        const caption = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        // No file-name captions/alt text: the author writes the caption in the figure
+        // (it becomes the image's alt text for screen readers when the post is saved).
         insertHtml(
           `<figure class="rich-image align-center size-large" contenteditable="false">` +
-          `<img src="${escapeHtml(data.url)}" alt="${escapeHtml(caption)}">` +
-          `<figcaption contenteditable="true">${escapeHtml(caption)}</figcaption></figure><p><br></p>`
+          `<img src="${escapeHtml(data.url)}" alt="">` +
+          `<figcaption contenteditable="true" data-placeholder="Write a caption…"></figcaption></figure><p><br></p>`
         );
         done++;
       } catch (err) {

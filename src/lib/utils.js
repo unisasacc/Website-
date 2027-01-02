@@ -40,6 +40,11 @@ export function slugify(text = '') {
     .replace(/-+/g, '-');
 }
 
+// Money in taka, one format everywhere: 1200 -> "1,200 BDT"
+export function formatBDT(amount) {
+  return `${Number(amount || 0).toLocaleString('en-US')} BDT`;
+}
+
 // "+8801763030636" → "+880 1763-030636", "09614008008" → "09614-008008" (display only)
 export function formatPhone(phone = '') {
   const digits = String(phone).replace(/[^\d+]/g, '');

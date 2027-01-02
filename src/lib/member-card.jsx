@@ -1,3 +1,4 @@
+import { formatDate } from '@/lib/utils';
 // Server-only: draws a member's shareable membership card as a 1080×1350 PNG (Facebook / Instagram portrait size).
 // next/og (Satori) lays out the JSX below: flexbox only, every element with 2+ children needs display: flex.
 //
@@ -48,7 +49,6 @@ async function fonts() {
   return list.flatMap(([, weight], i) => (files[i] ? [{ name: 'Poppins', data: files[i], weight, style: 'normal' }] : []));
 }
 
-const formatDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Dhaka' }) : '—');
 
 function Field({ label, value, wide }) {
   return (

@@ -104,7 +104,8 @@ function cleanBlock(b) {
         ...(b.caption && { caption: str(b.caption, 300) }),
       };
     case 'image':
-      return { type: 'image', src: str(b.src, 500), alt: str(b.alt, 200), ...(b.caption && { caption: str(b.caption, 300) }) };
+      // Alt text comes from the caption/title the author wrote, never from a file name
+      return { type: 'image', src: str(b.src, 500), alt: str(b.caption, 200) || str(b.alt, 200), ...(b.caption && { caption: str(b.caption, 300) }) };
     case 'html': {
       // Word-like editor body — strict allowlist, so the API can never store XSS
       const html = sanitizeRichHtml(b.html || '');
@@ -207,7 +208,18 @@ function cleanPost(input, { partial = false } = {}) {
   if (has('bodyHtml')) data.body = [cleanBlock({ type: 'html', html: input.bodyHtml })].filter(Boolean);
   else if (has('bodyText')) data.body = textToBlocks(input.bodyText).map(cleanBlock).filter(Boolean);
   else if (has('body')) data.body = (Array.isArray(input.body) ? input.body : []).map(cleanBlock).filter(Boolean);
-  if (has('media')) data.media = cleanMedia(input.media);
+  if (has('media')) {
+    // Duplication guard: the same image should not be cover AND gallery (or twice in the
+    // gallery) — keep the first use. Inline article images are the author's choice and
+    // are only warned about in the editor, never silently removed here.
+    const seen = new Set(data.cover ? [data.cover] : []);
+    data.media = cleanMedia(input.media).filter((m) => {
+      if (m.kind !== 'image') return true;
+      if (seen.has(m.src)) return false;
+      seen.add(m.src);
+      return true;
+    });
+  }
 
   const type = data.type ?? input.type;
   if (has('event') && type === 'event') data.event = cleanEvent(input.event);

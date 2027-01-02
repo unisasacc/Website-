@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { FaPlus, FaExternalLinkAlt, FaUserGraduate, FaTags, FaTrash, FaArrowUp, FaArrowDown } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
 import { SOCIAL_LINKS } from '@/config/socialLinks';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { BUILTIN_COMMITTEE_TYPES, DEFAULT_COMMITTEE_TYPES, MAX_COMMITTEE_TYPES, committeeTypeOf } from '@/config/committee';
@@ -156,6 +157,7 @@ function Missing() {
 }
 
 export default function ExecutivesManager() {
+  const { can } = useAuth();
   const people = useApi('/executives?all=1', { initialData: [], select: (res) => res.data || [] });
   const positions = useApi('/committee', { initialData: [], select: (res) => res.data || [] });
   const committeeSetting = useApi('/settings/committee', { select: (res) => res.data });
@@ -270,8 +272,9 @@ export default function ExecutivesManager() {
                 e.stopPropagation();
                 setReverting(p);
               }}
-              className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
-              title="Converted by mistake? Make them a student again"
+              disabled={!can('executives.edit')}
+              className="text-xs font-medium text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-400"
+              title={can('executives.edit') ? 'Converted by mistake? Make them a student again' : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}
             >
               Revert
             </button>
@@ -283,7 +286,9 @@ export default function ExecutivesManager() {
               e.stopPropagation();
               setConverting(p);
             }}
-            className="whitespace-nowrap text-xs font-medium text-primary-600 hover:underline dark:text-primary-400"
+            disabled={!can('executives.edit')}
+            title={can('executives.edit') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}
+            className="whitespace-nowrap text-xs font-medium text-primary-600 hover:underline disabled:cursor-not-allowed disabled:opacity-50 dark:text-primary-400"
           >
             Convert to Alumni
           </button>
@@ -298,9 +303,9 @@ export default function ExecutivesManager() {
         description="Committee members per year, and the people who served."
         actions={
           <>
-            <Button variant="secondary" onClick={() => setEditingTypes(true)} disabled={!committeeSetting.data}><FaTags /> Manage types</Button>
-            <Button variant="secondary" onClick={() => setEditingPerson({ kind: 'student', shift: '' })}><FaPlus /> Add person</Button>
-            <Button onClick={() => setEditingPosition({ year, type: 'executive', order: committee.length })} disabled={!people.data.length}>
+            <Button variant="secondary" onClick={() => setEditingTypes(true)} disabled={!committeeSetting.data || !can('executives.edit')} title={can('executives.edit') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaTags /> Manage types</Button>
+            <Button variant="secondary" onClick={() => setEditingPerson({ kind: 'student', shift: '' })} disabled={!can('executives.create')} title={can('executives.create') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaPlus /> Add person</Button>
+            <Button onClick={() => setEditingPosition({ year, type: 'executive', order: committee.length })} disabled={!people.data.length || !can('executives.create')} title={can('executives.create') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>
               <FaPlus /> Add to committee
             </Button>
           </>
@@ -352,7 +357,9 @@ export default function ExecutivesManager() {
           fields={personFields}
           initial={{ kind: 'student', ...editingPerson }}
           onSubmit={savePerson}
-          onDelete={editingPerson._id ? removePerson : undefined}
+          readOnly={editingPerson._id ? !can('executives.edit') : !can('executives.create')}
+          readOnlyReason="You can view this person, but your role cannot save executive changes — ask an admin (Dashboard → Roles & Permissions)."
+          onDelete={editingPerson._id && can('executives.delete') ? removePerson : undefined}
           deleteLabel="Delete person"
           deleteMessage="This also removes every committee position they held."
           onClose={() => setEditingPerson(null)}
@@ -367,6 +374,8 @@ export default function ExecutivesManager() {
           fields={ALUMNI_FIELDS}
           initial={{ graduationYear: '', jobTitle: '', company: '', hideProfile: false }}
           submitLabel="Create alumni entry"
+          readOnly={!can('executives.edit')}
+          readOnlyReason="Your role cannot convert executives to alumni — ask an admin."
           onSubmit={convertToAlumni}
           onClose={() => setConverting(null)}
         />
@@ -402,7 +411,9 @@ export default function ExecutivesManager() {
           fields={positionFields(people.data, types)}
           initial={editingPosition}
           onSubmit={savePosition}
-          onDelete={editingPosition._id ? removePosition : undefined}
+          readOnly={editingPosition._id ? !can('executives.edit') : !can('executives.create')}
+          readOnlyReason="You can view this position, but your role cannot save committee changes — ask an admin (Dashboard → Roles & Permissions)."
+          onDelete={editingPosition._id && can('executives.delete') ? removePosition : undefined}
           deleteLabel="Remove from committee"
           onClose={() => setEditingPosition(null)}
         />

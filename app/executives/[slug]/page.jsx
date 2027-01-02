@@ -12,7 +12,6 @@ import SocialLinks from '@/components/ui/SocialLinks';
 import { initials } from '@/components/executives/ExecutiveCard';
 import RoleIcon from '@/components/executives/RoleIcon';
 import { Counter, MotionRoot, Reveal, Stagger, StaggerItem } from '@/components/home/motion';
-import { formatStudentId } from '@/lib/student-id';
 
 // Reads MongoDB on every request so dashboard edits show up immediately
 export const dynamic = 'force-dynamic';
@@ -58,7 +57,7 @@ export default async function Page({ params, searchParams }) {
           // Some departments were saved as "… Day Batch" / "… Evening Shift"; batch and shift are shown on their own
           person.department?.replace(/\s*[-–,(]?\s*\b(day|evening)\s+(batch|shift|program)\b\)?\s*$/i, '').trim(),
           person.batch && `Batch ${String(person.batch).replace(/^batch\s*/i, '')}`,
-          person.shift && `${person.shift === 'day' ? 'Day' : 'Evening'} shift`, person.studentId && `ID ${formatStudentId(person.studentId)}`]
+          person.shift && `${person.shift === 'day' ? 'Day' : 'Evening'} shift`] // student ID is never shown publicly
   ).filter(Boolean);
   if (!details.length) details.push('University of South Asia');
   // Faculty contact details shown in a card under the header

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { FaCheckCircle, FaCopy, FaExternalLinkAlt, FaGoogleDrive, FaPlug, FaUnlink } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
+import useAuth from '@/hooks/useAuth';
 import { formatBytes } from '@/lib/media-upload';
 import { cn } from '@/lib/utils';
 import Card from '@/components/ui/Card';
@@ -33,6 +34,7 @@ function CopyField({ value }) {
 
 // Dashboard → Settings → Google Drive: connect the club's Google account so photos and videos can be saved in Drive
 export default function DriveSettings() {
+  const { can } = useAuth();
   const [data, setData] = useState(null);
   const [form, setForm] = useState({ clientId: '', clientSecret: '' });
   const [busy, setBusy] = useState('');
@@ -109,7 +111,7 @@ export default function DriveSettings() {
               </div>
               <div className="flex flex-wrap gap-2">
                 {data.folderUrl && <Button size="sm" variant="secondary" href={data.folderUrl} target="_blank" rel="noopener noreferrer"><FaExternalLinkAlt /> Open folder</Button>}
-                {data.connected && <Button size="sm" variant="secondary" onClick={disconnect} disabled={Boolean(busy)}><FaUnlink /> {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}</Button>}
+                {data.connected && <Button size="sm" variant="secondary" onClick={disconnect} disabled={Boolean(busy) || !can('drive.edit')} title={can('drive.edit') ? undefined : 'Google Drive settings are admin-only.'}><FaUnlink /> {busy === 'disconnect' ? 'Disconnecting…' : 'Disconnect'}</Button>}
                 {data.configured && (
                   // A full page visit (not client navigation): the API answers with a redirect to Google
                   <a
@@ -184,7 +186,7 @@ export default function DriveSettings() {
 
       {data && (
         <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line/10 px-5 py-3">
-          <Button onClick={save} disabled={Boolean(busy) || !form.clientId || (form.clientId === data.clientId && !form.clientSecret)}>
+          <Button onClick={save} disabled={Boolean(busy) || !can('drive.edit') || !form.clientId || (form.clientId === data.clientId && !form.clientSecret)} title={can('drive.edit') ? undefined : 'Google Drive settings are admin-only — you can view but not save.'}>
             {busy === 'save' ? 'Saving…' : 'Save credentials'}
           </Button>
         </div>

@@ -62,7 +62,6 @@ function ProjectPopup({ project, onClose }) {
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-sm font-semibold text-ink">{m.name}</span>
-                        {m.studentId && <span className="block font-mono text-xs text-muted">ID {m.studentId}</span>}
                       </span>
                     </li>
                   ))}

@@ -4,7 +4,7 @@ import { FaMoneyBillWave, FaHourglassHalf, FaRedo, FaHandHoldingHeart, FaPlus, F
 import useApi from '@/hooks/useApi';
 import usePagination from '@/hooks/usePagination';
 import { apiSecure, apiError } from '@/lib/api-client';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatBDT } from '@/lib/utils';
 import { toDateInput } from '@/lib/membership';
 import { DONATION_REMINDER_DELAYS, PAYMENT_STATUSES, PAYMENT_TYPES, RENEW_YEARS } from '@/config/membership';
 import { kindOf } from '@/config/payment-methods';
@@ -27,7 +27,7 @@ import { formatStudentId, studentIdMatches } from '@/lib/student-id';
 
 const TYPE = Object.fromEntries(PAYMENT_TYPES.map((t) => [t.value, t]));
 const STATUS = Object.fromEntries(PAYMENT_STATUSES.map((s) => [s.value, s]));
-const bdt = (n) => `${Number(n || 0).toLocaleString('en-US')} BDT`;
+const bdt = formatBDT; // shared helper in @/lib/utils
 
 const exportColumns = (METHOD) => [
   ['Date', (p) => formatDate(p.paidAt)], ['Type', (p) => TYPE[p.type]?.label], ['Status', (p) => STATUS[p.status]?.label],

@@ -6,6 +6,7 @@ import {
   FaSortNumericDown, FaArrowLeft, FaArrowRight, FaGripVertical, FaGoogleDrive, FaAngleDoubleLeft, FaAngleDoubleRight,
 } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
 import useDragSort from '@/hooks/useDragSort';
 import useImageStorage from '@/hooks/useImageStorage';
 import { apiSecure, apiError } from '@/lib/api-client';
@@ -402,6 +403,7 @@ function ArrangePanel({ photos, onSave, onCancel }) {
 // ---------- page ----------
 
 export default function GalleryManager() {
+  const { can } = useAuth();
   const { data, setData, loading, error, reload } = useApi('/gallery?all=1', { initialData: { photos: [], albums: [] }, select: (res) => res.data });
   const { photos, albums } = data;
   const [album, setAlbum] = useState('');
@@ -520,9 +522,9 @@ export default function GalleryManager() {
         actions={
           <>
             <Button variant="secondary" href="/gallery" target="_blank"><FaExternalLinkAlt /> View page</Button>
-            <Button variant="secondary" onClick={() => setPicking(true)}><FaNewspaper /> Add from News</Button>
-            <Button variant="secondary" onClick={() => setPickingDrive(true)}><FaGoogleDrive className="text-green-600 dark:text-green-400" /> From Google Drive</Button>
-            <Button onClick={() => uploadRef.current?.click()}><FaCloudUploadAlt /> Upload photos</Button>
+            <Button variant="secondary" onClick={() => setPicking(true)} disabled={!can('gallery.upload')} title={can('gallery.upload') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaNewspaper /> Add from News</Button>
+            <Button variant="secondary" onClick={() => setPickingDrive(true)} disabled={!can('gallery.upload')} title={can('gallery.upload') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaGoogleDrive className="text-green-600 dark:text-green-400" /> From Google Drive</Button>
+            <Button onClick={() => uploadRef.current?.click()} disabled={!can('gallery.upload')} title={can('gallery.upload') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}><FaCloudUploadAlt /> Upload photos</Button>
           </>
         }
       />
@@ -580,10 +582,10 @@ export default function GalleryManager() {
               <option value="hidden">Hidden</option>
             </select>
           </div>
-          <Button variant="secondary" size="sm" className="lg:ml-auto" onClick={() => setArranging(true)} disabled={arranging || filtered.length < 2}>
+          <Button variant="secondary" size="sm" className="lg:ml-auto" onClick={() => setArranging(true)} disabled={arranging || filtered.length < 2 || !can('gallery.edit')} title={can('gallery.edit') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>
             <FaSortNumericDown /> Arrange order
           </Button>
-          <button type="button" onClick={importFolder} disabled={busy === 'import'} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50 dark:text-primary-400" title="Adds every image in public/gallery — new files and ones deleted earlier — and removes entries whose file is gone">
+          <button type="button" onClick={importFolder} disabled={busy === 'import' || !can('gallery.upload')} className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-600 hover:underline disabled:opacity-50 dark:text-primary-400" title="Adds every image in public/gallery — new files and ones deleted earlier — and removes entries whose file is gone">
             <FaSyncAlt aria-hidden className={busy === 'import' ? 'animate-spin' : ''} /> Import from public/gallery folder
           </button>
         </div>
@@ -626,16 +628,16 @@ export default function GalleryManager() {
                       )}
                     </p>
                     <div className="mt-2.5 flex items-center gap-1 text-sm text-muted">
-                      <IconButton label="Edit caption / album" icon={FaPen} disabled={working} onClick={() => setEditing(p)} />
-                      <IconButton label="Change picture" icon={FaSyncAlt} disabled={working} onClick={() => pickReplacement(p)} />
+                      <IconButton label="Edit caption / album" icon={FaPen} disabled={working || !can('gallery.edit')} onClick={() => setEditing(p)} />
+                      <IconButton label="Change picture" icon={FaSyncAlt} disabled={working || !can('gallery.edit')} onClick={() => pickReplacement(p)} />
                       <IconButton
                         label={p.hidden ? 'Show on the website' : 'Hide from the website'}
                         icon={p.hidden ? FaEye : FaEyeSlash}
-                        disabled={working}
+                        disabled={working || !can('gallery.edit')}
                         onClick={() => patch(p, { hidden: !p.hidden })}
                       />
-                      <IconButton label={p.featured ? 'Unpin' : 'Pin to the top'} icon={FaThumbtack} active={p.featured} disabled={working} onClick={() => patch(p, { featured: !p.featured })} />
-                      <button type="button" onClick={() => setDeleting(p)} disabled={working} title="Delete" aria-label="Delete" className="ml-auto flex h-8 w-8 items-center justify-center rounded-md hover:bg-red-500/10 hover:text-red-600">
+                      <IconButton label={p.featured ? 'Unpin' : 'Pin to the top'} icon={FaThumbtack} active={p.featured} disabled={working || !can('gallery.edit')} onClick={() => patch(p, { featured: !p.featured })} />
+                      <button type="button" onClick={() => setDeleting(p)} disabled={working || !can('gallery.delete')} title={can('gallery.delete') ? 'Delete' : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'} aria-label="Delete" className="ml-auto flex h-8 w-8 items-center justify-center rounded-md hover:bg-red-500/10 hover:text-red-600">
                         <FaTrashAlt aria-hidden />
                       </button>
                     </div>
@@ -652,6 +654,8 @@ export default function GalleryManager() {
           key={editing._id}
           open
           title="Edit photo"
+          readOnly={!can('gallery.edit')}
+          readOnlyReason="You can view this photo, but your role cannot edit gallery photos — ask an admin (Dashboard → Roles & Permissions)."
           fields={[
             { name: 'caption', label: 'Caption', full: true },
             { name: 'album', label: 'Album', full: true, help: albums.length ? `Existing: ${albums.join(', ')}` : undefined },

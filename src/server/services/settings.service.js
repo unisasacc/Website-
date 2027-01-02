@@ -57,16 +57,17 @@ export const DEFAULTS = {
       { year: '2026', title: 'CSE Championship — Season 2', text: 'Organized cricket, football, chess, carrom and chair sitting for the whole department.' },
     ],
   },
-  // Home page "Project Showcase" cards (Dashboard → Project Showcase)
+  // Home page "Project Showcase" cards (Dashboard → Project Showcase). Sample cards only —
+  // names without student IDs (IDs are never shown publicly); replace in the dashboard.
   projects: {
     show: true,
     title: 'Project Showcase',
     items: [
-      { title: 'Smart Home Automation', image: '/projects/smart-home-automation.jpg', link: '', members: [{ name: 'Nusrat Jahan Mim', studentId: '221-0043-014' }, { name: 'Tanvir Ahmed Rafi', studentId: '221-0043-027' }] },
-      { title: 'AI-Powered Chatbot', image: '/projects/ai-chatbot.jpg', link: '', members: [{ name: 'Mehedi Hasan Shuvo', studentId: '222-0043-008' }, { name: 'Sumaiya Akter Riya', studentId: '222-0043-031' }, { name: 'Arif Hossain', studentId: '222-0043-045' }] },
-      { title: 'E-Commerce Web App', image: '/projects/ecommerce-web-app.jpg', link: '', members: [{ name: 'Fahim Shahriar', studentId: '231-0043-012' }, { name: 'Jannatul Ferdous Tania', studentId: '231-0043-019' }] },
-      { title: 'Robot Arm Controller', image: '/projects/robot-arm-controller.jpg', link: '', members: [{ name: 'Rakibul Islam Sakib', studentId: '223-0043-006' }, { name: 'Imran Kabir Joy', studentId: '223-0043-022' }, { name: 'Sadia Islam Nabila', studentId: '223-0043-038' }] },
-      { title: 'Traffic Sign Detection', image: '/projects/traffic-sign-detection.jpg', link: '', members: [{ name: 'Shahriar Kabir Nayeem', studentId: '232-0043-003' }, { name: 'Farhana Yasmin Mou', studentId: '232-0043-041' }] },
+      { title: 'Smart Home Automation', image: '/projects/smart-home-automation.jpg', link: '', members: [{ name: 'Nusrat Jahan Mim' }, { name: 'Tanvir Ahmed Rafi' }] },
+      { title: 'AI-Powered Chatbot', image: '/projects/ai-chatbot.jpg', link: '', members: [{ name: 'Mehedi Hasan Shuvo' }, { name: 'Sumaiya Akter Riya' }] },
+      { title: 'E-Commerce Web App', image: '/projects/ecommerce-web-app.jpg', link: '', members: [{ name: 'Fahim Shahriar' }, { name: 'Jannatul Ferdous Tania' }] },
+      { title: 'Robot Arm Controller', image: '/projects/robot-arm-controller.jpg', link: '', members: [{ name: 'Rakibul Islam Sakib' }, { name: 'Imran Kabir Joy' }, { name: 'Sadia Islam Nabila' }] },
+      { title: 'Traffic Sign Detection', image: '/projects/traffic-sign-detection.jpg', link: '', members: [{ name: 'Shahriar Kabir Nayeem' }, { name: 'Farhana Yasmin Mou' }] },
     ],
   },
   // Contact details shown on /contact, the home page, the footer, legal pages and emails (Settings → Contact details)
@@ -90,7 +91,7 @@ export const DEFAULTS = {
   membership: {
     open: true,
     notice: 'Registration is open now.',
-    fee: 500,
+    fee: 200, // matches the live joining fee (Dashboard → Membership → Registration settings)
     renewFee: 300, // per year — Account → Payments renews for 1–3 years
     reference: 'Your name_Student ID (e.g. Rahim_221000101)',
   },

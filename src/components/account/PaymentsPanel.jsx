@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { FaCalendarCheck, FaExclamationTriangle, FaHandHoldingHeart, FaRedo } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
-import { cn, formatDate } from '@/lib/utils';
+import { cn, formatDate, formatBDT } from '@/lib/utils';
 import { PAYMENT_STATUSES, PAYMENT_TYPES, RENEW_YEARS } from '@/config/membership';
 import { kindOf, methodLabel } from '@/config/payment-methods';
 import PayTo from '@/components/payments/PayTo';
@@ -16,7 +16,7 @@ import { formatStudentId } from '@/lib/student-id';
 
 const TYPE = Object.fromEntries(PAYMENT_TYPES.map((t) => [t.value, t]));
 const STATUS = Object.fromEntries(PAYMENT_STATUSES.map((s) => [s.value, s]));
-const bdt = (n) => `${Number(n || 0).toLocaleString('en-US')} BDT`;
+const bdt = formatBDT; // shared helper in @/lib/utils
 const EMPTY = { years: '1', amount: '', method: '', paidFrom: '', transactionId: '', note: '' };
 
 function PaymentForm({ type, pay, disabled, onSent }) {

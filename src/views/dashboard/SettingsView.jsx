@@ -140,6 +140,7 @@ const CONTACT_FIELDS = [
 
 // Dashboard → Settings → Contact details: everything visitors use to reach the club
 function ContactSettings() {
+  const { can } = useAuth();
   const contact = useSettingForm('contact');
   const v = contact.values;
   const save = () => contact.save({ ...v, executiveCount: Number(v.executiveCount) || 2 });
@@ -153,7 +154,7 @@ function ContactSettings() {
         <>
           <Alert type={contact.status.type || 'info'} className="mr-auto py-1.5">{contact.status.message}</Alert>
           <Button variant="secondary" href="/contact" target="_blank"><FaExternalLinkAlt /> Contact page</Button>
-          <Button onClick={save} disabled={contact.saving || !contact.dirty}>{contact.saving ? 'Saving…' : 'Save contact details'}</Button>
+          <Button onClick={save} disabled={contact.saving || !contact.dirty || !can('settings.edit')} title={can('settings.edit') ? undefined : 'Settings are admin-only — you can view but not save.'}>{contact.saving ? 'Saving…' : 'Save contact details'}</Button>
         </>
       }
     >
@@ -164,7 +165,7 @@ function ContactSettings() {
           fields={CONTACT_FIELDS}
           values={{ ...v, executiveCount: String(v.executiveCount ?? 2) }}
           onChange={(name, value) => contact.setDraft((d) => setPath(d, name, value))}
-          disabled={contact.saving}
+          disabled={contact.saving || !can('settings.edit')}
         />
       )}
     </Section>
@@ -196,7 +197,7 @@ const SMTP_FIELDS = [
 
 // Dashboard → Settings → Email: SMTP login, sender, which emails are sent, and a test button
 function EmailSettings() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const email = useSettingForm('email');
   const [testTo, setTestTo] = useState('');
   const [testing, setTesting] = useState(false);
@@ -225,7 +226,7 @@ function EmailSettings() {
       footer={
         <>
           <Alert type={email.status.type || 'info'} className="mr-auto py-1.5">{email.status.message}</Alert>
-          <Button onClick={save} disabled={email.saving || !email.dirty}>{email.saving ? 'Saving…' : 'Save email settings'}</Button>
+          <Button onClick={save} disabled={email.saving || !email.dirty || !can('email.edit')} title={can('email.edit') ? undefined : 'Email settings are admin-only — you can view but not save.'}>{email.saving ? 'Saving…' : 'Save email settings'}</Button>
         </>
       }
     >
@@ -244,7 +245,7 @@ function EmailSettings() {
                   : 'Fill in the host, username and password below, save, then send a test email.'}
               </p>
             </div>
-            <Switch checked={Boolean(v.enabled)} onChange={(on) => email.setDraft((d) => ({ ...d, enabled: on }))} label="Send emails" disabled={email.saving} />
+            <Switch checked={Boolean(v.enabled)} onChange={(on) => email.setDraft((d) => ({ ...d, enabled: on }))} label="Send emails" disabled={email.saving || !can('email.edit')} />
           </div>
 
           <EntityForm
@@ -253,7 +254,7 @@ function EmailSettings() {
             )}
             values={{ ...v, pass: v.pass || '' }}
             onChange={(name, value) => email.setDraft((d) => setPath(d, name, value))}
-            disabled={email.saving}
+            disabled={email.saving || !can('email.edit')}
           />
 
           <div className="mt-6 rounded-xl border border-line/10 bg-canvas p-4">
@@ -266,7 +267,7 @@ function EmailSettings() {
                 placeholder={user?.email || 'you@example.com'}
                 className="h-10 flex-1 rounded-lg border border-line/20 bg-surface px-3 text-sm text-ink placeholder-faint focus:border-primary-500 focus:outline-none"
               />
-              <Button variant="secondary" onClick={sendTest} disabled={testing || email.dirty}>
+              <Button variant="secondary" onClick={sendTest} disabled={testing || email.dirty || !can('email.edit')} title={can('email.edit') ? undefined : 'Sending a test email is admin-only.'}>
                 <FaPaperPlane /> {testing ? 'Sending…' : 'Send test'}
               </Button>
             </div>
@@ -314,7 +315,7 @@ export default function SettingsView() {
           footer={
             <>
               <Alert type={site.status.type || 'info'} className="mr-auto py-1.5">{site.status.message}</Alert>
-              <Button onClick={saveSite} disabled={site.saving || !site.dirty}>{site.saving ? 'Saving…' : 'Save timezone'}</Button>
+              <Button onClick={saveSite} disabled={site.saving || !site.dirty || !can('settings.edit')} title={can('settings.edit') ? undefined : 'Settings are admin-only — you can view but not save.'}>{site.saving ? 'Saving…' : 'Save timezone'}</Button>
             </>
           }
         >
@@ -352,7 +353,7 @@ export default function SettingsView() {
               <Alert type={membership.status.type || 'info'} className="mr-auto py-1.5">{membership.status.message}</Alert>
               <Button variant="secondary" href="/dashboard/payment-methods">Payment methods</Button>
               <Button variant="secondary" href="/join" target="_blank"><FaExternalLinkAlt /> Join page</Button>
-              <Button onClick={() => membership.save({ ...membership.values, fee: Number(membership.values.fee) || 0, renewFee: Number(membership.values.renewFee) || 0 })} disabled={membership.saving || !membership.dirty}>
+              <Button onClick={() => membership.save({ ...membership.values, fee: Number(membership.values.fee) || 0, renewFee: Number(membership.values.renewFee) || 0 })} disabled={membership.saving || !membership.dirty || !can('settings.edit')} title={can('settings.edit') ? undefined : 'Settings are admin-only — you can view but not save.'}>
                 {membership.saving ? 'Saving…' : 'Save details'}
               </Button>
             </>
@@ -369,14 +370,14 @@ export default function SettingsView() {
                     {membership.values.open ? 'Students can submit applications. New ones arrive as drafts.' : 'The Join form is locked and new applications are refused.'}
                   </p>
                 </div>
-                <Switch checked={Boolean(membership.values.open)} onChange={toggleRegistration} label="Club member registration" disabled={membership.saving} />
+                <Switch checked={Boolean(membership.values.open)} onChange={toggleRegistration} label="Club member registration" disabled={membership.saving || !can('settings.edit')} />
               </div>
               <div className="mt-5">
                 <EntityForm
                   fields={PAYMENT_FIELDS}
                   values={membership.values}
                   onChange={(name, value) => membership.setDraft((v) => setPath(v, name, value))}
-                  disabled={membership.saving}
+                  disabled={membership.saving || !can('settings.edit')}
                 />
               </div>
             </>

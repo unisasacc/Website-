@@ -104,7 +104,7 @@ export const positions = [
   { slug: 'sharmin-khatun', year: 2026, type: 'executive', role: "Assistant Alumni & Industrial Secretary" },
   { slug: 'a-al-zaif-tomal', year: 2026, type: 'executive', role: "Brand Ambassador & Promotional Secretary" },
   { slug: 'rudra-sarkar-surja', year: 2026, type: 'executive', role: "Assistant Brand Ambassador & Promotional Secretary" },
-  { slug: 'dilsana-islam', year: 2026, type: 'executive', role: "Women Secretary" },
+  { slug: 'dilsana-islam', year: 2026, type: 'executive', role: "Women's Secretary" },
   { slug: 'mohammad-hossain', year: 2026, type: 'executive', role: "Executive Member" },
   { slug: 'sahariar-shaju', year: 2026, type: 'executive', role: "Executive Member" },
 

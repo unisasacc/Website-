@@ -6,7 +6,7 @@ import { siteConfig } from '@/config/site';
 const CLUB = siteConfig.name;
 // {{email}} / {{address}} are filled in by LegalPage from Settings → Contact details
 const EMAIL = '{{email}}';
-const UPDATED = '8 October 2026';
+const UPDATED = '3 January 2027';
 
 const contactSection = (extra = '') => ({
   id: 'contact',
@@ -34,23 +34,25 @@ export const legalDocs = {
         id: 'accounts',
         heading: 'Accounts and roles',
         body: [
-          'There are three kinds of accounts:',
+          'There are four kinds of accounts:',
           {
             list: [
               '**Students** — current students of the University of South Asia. Students can create their own account.',
-              '**Alumni** — graduates of the university. Alumni can create their own account; their profile appears in the public Alumni directory only after an admin approves it.',
-              '**Admins** — teachers and faculty members who manage the website. Admin accounts are created by an existing admin only.',
+              '**Alumni** — graduates of the university. Alumni can create their own account; their profile appears in the public Alumni directory only after it is approved by an admin (or a faculty member given that permission).',
+              '**Faculty** — teachers of the university who help run the club. Faculty sign-ups wait for approval, and what a faculty account can see and do in the dashboard is limited by the permission matrix in Dashboard → Roles & Permissions (for example, publishing news or editing the gallery, without access to user accounts or site settings unless an admin grants it).',
+              '**Admins** — the small number of people with full access to the website and its data. Admin accounts are created by an existing admin only, and admin access cannot be reduced by the permission matrix.',
             ],
           },
+          'When you create an account we may email you a verification link to confirm your email address. If you forget your password, use the [Forgot password](/forgot-password) page: we email you a single-use reset link that expires after a short time. Changing or resetting your password signs out your other sessions.',
           'You must give accurate information, keep your password private and tell us immediately if you think someone else has used your account. You are responsible for everything done with your account.',
-          'Admins may correct, suspend or delete accounts that break these terms, are fake, or belong to someone who is no longer eligible.',
+          'Admins (and, where the permission matrix allows, faculty reviewers) may correct, suspend or delete accounts that break these terms, are fake, or belong to someone who is no longer eligible.',
         ],
       },
       {
         id: 'membership',
         heading: 'Club membership applications',
         body: [
-          'Membership applications submitted through the [Join page](/join) are saved as a **draft** and reviewed by the club. Submitting an application does not by itself make you a member — you become a member when an admin approves it.',
+          'Membership applications submitted through the [Join page](/join) are saved as a **draft** and reviewed by the club. Submitting an application does not by itself make you a member — you become a member when the club approves it (an admin, or a faculty member given the membership-review permission).',
           'You must apply with your own student ID and true details. Applications with false information, someone else’s photo or an unverifiable payment may be rejected. Fees are covered by our [Refund Policy](/legal/refundpolicy).',
         ],
       },
@@ -124,7 +126,8 @@ export const legalDocs = {
         heading: 'Information we collect',
         body: [
           '**Accounts.** Your name, email address, optional phone number and a securely hashed password (we never store or see your actual password). We also record when you last signed in.',
-          '**Profiles.** Depending on your role: student ID, department, batch, shift, email, skills and bio (students); designation, department, employee ID, office and expertise (faculty); batch, graduation year, job title, company, location and bio (alumni); plus an optional photo link and social links.',
+          '**Profiles.** Depending on your role: student ID, department, batch, shift, email, skills and bio (students); designation and department (faculty — we deliberately do not collect faculty phone numbers, personal email addresses or similar private details for the public site); batch, graduation year, job title, company, location and bio (alumni); plus an optional photo and social links.',
+          '**Account security.** A hashed password, email-verification and password-reset tokens (stored only as hashes, single-use and time-limited), sign-in history and a session version number that lets us sign out all your sessions when your password changes.',
           '**Membership applications.** Name, email, WhatsApp and backup phone, student ID, department, batch, shift (day/evening), T-shirt size, blood group, Facebook profile, a semi-formal photo, payment method, the number you paid from and the transaction ID, soft skills and experience.',
           '**Contact messages.** The name, email, phone, subject and message you send through the contact form.',
           '**Visit statistics.** When you open the site we record one visit per browser session: IP address, approximate country, the referring website, the page path and your browser’s user-agent. We use this only for anonymous traffic statistics on the admin dashboard.',
@@ -150,8 +153,10 @@ export const legalDocs = {
         id: 'who-can-see',
         heading: 'Who can see your information',
         body: [
-          '**Public:** news posts, executive committee profiles (name, role, batch, department, shift, photo, links) and approved alumni entries (name, batch, job, company, links).',
-          '**Admins only:** account details, student and faculty profiles, membership applications (including photos, phone numbers and payment details), contact messages and visit statistics. Applicant photos are never shown publicly.',
+          '**Public (any visitor):** news posts, gallery photos, executive committee profiles (name, committee role, batch, department, shift, photo and social links — student IDs are not shown publicly) and approved alumni entries (name, batch, job, company and links). The top committee contacts’ names, roles and phone numbers may be shown on the Contact page so students can reach the club.',
+          '**Signed-in members only:** the Club Members directory and full alumni profiles. Contact details there are limited by our privacy rule — for example, male members do not receive female members’ phone numbers, email addresses or Facebook links.',
+          '**Dashboard users:** admins can see everything needed to run the site. Faculty accounts see only the sections an admin has granted them in the Roles & Permissions matrix (by default, content such as news and gallery — not user accounts, site settings, payment details or membership applications). Student and alumni accounts have no dashboard access by default.',
+          '**Admins only by default:** account details, membership applications (including photos, phone numbers and payment details), contact messages, security logs and visit statistics. Applicant photos are never shown publicly.',
           'We do not sell, rent or trade personal information. We share it outside the club only when required by the University of South Asia’s rules or by law.',
         ],
       },
@@ -159,8 +164,9 @@ export const legalDocs = {
         id: 'storage-security',
         heading: 'Storage and security',
         body: [
-          'Data is stored in a secured MongoDB database. Passwords are hashed with bcrypt, sessions use a signed token in an httpOnly cookie, admin pages and data require an admin account, and sign-in attempts are rate-limited.',
-          'Email notifications for contact messages are sent through our email provider. No system is perfectly secure, but we take reasonable steps to protect your information and limit access to the people who need it.',
+          'Data is stored in a secured MongoDB database (MongoDB Atlas, with network access restricted to our servers). Passwords are hashed with bcrypt, sessions use a signed token in an httpOnly cookie, dashboard pages and data require an account with the matching permission, and sign-in and form submissions are rate-limited.',
+          'Photos and files you upload are stored in the image storage the club has selected in its settings: **Cloudinary** (our image CDN account), the club’s **Google Drive** (only files this website creates — the site cannot see the rest of the Drive), or the **cPanel hosting** upload folder when the site runs on the university server. Public photos are then served from that storage; private uploads (such as membership application photos) are only served to authorised dashboard users.',
+          'Email — verification and password-reset links, application updates and contact-message notifications — is sent through the club mailbox / our email provider. No system is perfectly secure, but we take reasonable steps to protect your information and limit access to the people who need it.',
         ],
       },
       {
@@ -176,7 +182,7 @@ export const legalDocs = {
         body: [
           {
             list: [
-              '**See and correct** your account and profile any time from [My Account](/account).',
+              '**See and correct** your account and profile any time from [My Account](/account), and reset your password from the [Forgot password](/forgot-password) page.',
               '**Hide** your alumni entry from the public directory, or ask us to remove a photo of you.',
               '**Delete** your account or membership application by contacting us — we will confirm within 14 days.',
               '**Theme and cookies:** see our [Cookie Policy](/legal/cookiepolicy).',
@@ -221,7 +227,7 @@ export const legalDocs = {
               '**`visitor_logged` (session storage, essential)** — makes sure we count your visit only once per browser session. It disappears when you close the browser tab.',
             ],
           },
-          'Photos on the site are optimised and served by our own server, so viewing pages does not load third-party trackers.',
+          'Email-verification and password-reset links do not set extra cookies; they work through a single-use link sent to your email. Photos on the site are served from our selected image storage (Cloudinary, the club’s Google Drive, or the cPanel server) without advertising or tracking cookies, so viewing pages does not load third-party trackers. Embedded videos (for example YouTube) are loaded only inside news posts that contain them and follow that provider’s own cookie policy.',
         ],
       },
       {

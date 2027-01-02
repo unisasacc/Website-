@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { FaCheckCircle, FaCloud, FaExternalLinkAlt, FaGoogleDrive, FaImages, FaPlug, FaServer, FaUnlink } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
+import useAuth from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -36,6 +37,7 @@ const PROVIDERS = [
 // The Cloudinary account entered here replaces the old one for new uploads; images already uploaded
 // to the previous account keep their addresses and stay there.
 export default function ImageStorageSettings() {
+  const { can } = useAuth();
   const [data, setData] = useState(null);
   const [form, setForm] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -251,7 +253,7 @@ export default function ImageStorageSettings() {
                   <button
                     type="button"
                     onClick={() => save({ clearCloudinary: true })}
-                    disabled={saving}
+                    disabled={saving || !can('imageStorage.edit')}
                     className="mt-3 text-xs text-subtle hover:text-red-600 disabled:opacity-60"
                   >
                     Remove my saved Cloudinary account{cloudinary.envConfigured ? ' (the old server account becomes the fallback again)' : ''}
@@ -308,10 +310,10 @@ export default function ImageStorageSettings() {
                   migration runs in batches and is safe to run again.
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Button size="sm" variant="secondary" onClick={scanOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings'}>
+                  <Button size="sm" variant="secondary" onClick={scanOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings' || !can('imageStorage.migrate')} title={can('imageStorage.migrate') ? undefined : 'Image migration is admin-only.'}>
                     {migrating === 'scan' ? 'Scanning…' : 'Scan old images (dry run)'}
                   </Button>
-                  <Button size="sm" onClick={migrateOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings'}>
+                  <Button size="sm" onClick={migrateOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings' || !can('imageStorage.migrate')} title={can('imageStorage.migrate') ? undefined : 'Image migration is admin-only.'}>
                     {migrating === 'run' ? 'Migrating…' : 'Migrate old images now'}
                   </Button>
                 </div>
@@ -355,7 +357,7 @@ export default function ImageStorageSettings() {
 
         {data && form && (
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-line/10 px-5 py-3">
-            <Button onClick={() => save()} disabled={saving}>
+            <Button onClick={() => save()} disabled={saving || !can('imageStorage.edit')} title={can('imageStorage.edit') ? undefined : 'Image storage settings are admin-only — you can view but not save.'}>
               {saving ? 'Saving…' : 'Save image storage'}
             </Button>
           </div>

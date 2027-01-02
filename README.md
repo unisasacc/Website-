@@ -42,20 +42,18 @@ certificate verification (`/certificates/<code>`), legal pages.
 | Executive & event certificates (PDF with QR) | `/dashboard/certificates`, `/dashboard/event-certificates` |
 | Membership applications, club members, payments, payment methods | `/dashboard/membership`, `/dashboard/members`, `/dashboard/payments`, `/dashboard/payment-methods` |
 | Users, activity log, login history, traffic, contact messages | `/dashboard/users`, `/dashboard/activity`, `/dashboard/login-history`, `/dashboard/traffic`, `/dashboard/contact-messages` |
-| Settings (contact details, email, Google Drive, timezone, registration) | `/dashboard/settings` |
+| Settings (contact details, email, image storage, Google Drive, timezone, registration) | `/dashboard/settings` |
+| Roles & Permissions (faculty/student/alumni matrix) | `/dashboard/roles` |
 
-## Image uploads (Cloudinary)
+## Image uploads (Cloudinary / Google Drive / cPanel)
 
-When `CLOUDINARY_URL` is set, every photo uploaded from a photo field (news covers and article images, executive /
-alumni / profile photos, About page, Project Showcase) is resized to WebP and stored in **Cloudinary** under the
-folder `usacc/<folder>` — nothing is written to the server's disk. The page saves the `https://res.cloudinary.com/…`
-link.
-
-- Code: [src/server/services/cloudinary.service.js](src/server/services/cloudinary.service.js), used by
-  `storeImage()` in [src/server/services/upload.service.js](src/server/services/upload.service.js)
-- Without `CLOUDINARY_URL`, photos are saved in `UPLOAD_DIR` on the server as before.
-- "Save to: Google Drive" (admins) still uploads to Google Drive. Gallery photos are stored in MongoDB; videos are
-  stored in `UPLOAD_DIR`.
+One default destination for every image upload, chosen in Dashboard → Settings → **Image Storage**:
+**Cloudinary** (the club's own account, entered there; `CLOUDINARY_URL` is only a fallback),
+**Google Drive** (the club account, `drive.file` scope — only files the site creates), or
+**cPanel** (`UPLOAD_DIR` on the server, served at `/uploads/…`; unavailable on Vercel).
+Photos are resized to WebP before storing. The same panel can scan/migrate old images to the
+saved Cloudinary account (idempotent, nothing deleted from old locations).
+Logic: [src/server/services/image-storage.service.js](src/server/services/image-storage.service.js).
 
 ## Student IDs
 
@@ -85,7 +83,16 @@ Copy [.env.example](.env.example) to `.env`. Never commit `.env` (it is in `.git
 **Email:** settings saved in Dashboard → Settings → Email take priority over the `SMTP_*` variables. After changing
 the mailbox, update it there too and use "Send test email".
 
+## Roles, accounts & permissions
+
+Roles: **admin** (full access), **faculty** (dashboard limited by Dashboard → Roles & Permissions matrix),
+**student**, **alumni**. Sign-up includes email verification; password reset is by emailed single-use link
+(`/forgot-password`). Dashboard buttons hide/disable actions the role cannot do; the API enforces the same
+permissions server-side.
+
 ## Deployment (cPanel)
+
+Full guide: [DEPLOY_CPANEL.md](DEPLOY_CPANEL.md) (env var names, Atlas allowlist, uploads outside the deploy folder).
 
 1. Make sure `.env` has `NEXT_PUBLIC_SITE_URL=https://sacc.southasiauni.ac.bd`, then build the package on your
    computer:

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { FaPlus, FaNewspaper, FaCalendarAlt, FaEyeSlash, FaStar } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
 import usePagination from '@/hooks/usePagination';
 import { categoryLabel, newsCategories, UPCOMING } from '@/data/news-categories';
 import { formatCalendarDate } from '@/lib/utils';
@@ -20,6 +21,7 @@ const CATEGORY_OPTIONS = [{ value: 'all', label: 'All categories' }, ...newsCate
 
 export default function NewsManager() {
   const router = useRouter();
+  const { can } = useAuth();
   const { data: posts, loading, error } = useApi('/news?all=1', { initialData: [], select: (res) => res.data || [] });
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
@@ -67,7 +69,7 @@ export default function NewsManager() {
       <PageTitle
         title="News & Events"
         description="Everything on the public /news page."
-        actions={<Button href="/dashboard/news/new"><FaPlus /> New post</Button>}
+        actions={can('news.create') ? <Button href="/dashboard/news/new"><FaPlus /> New post</Button> : <Button disabled title="You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions)."><FaPlus /> New post</Button>}
       />
 
       <StatGrid>

@@ -43,7 +43,7 @@ const fields = (isNew) => [
 ];
 
 export default function UsersManager() {
-  const { user: me } = useAuth();
+  const { user: me, can } = useAuth();
   const { data: users, setData: setUsers, loading, error } = useApi('/users', { initialData: [], select: (res) => res.data || [] });
   const [search, setSearch] = useState('');
   const params = useSearchParams();
@@ -134,7 +134,8 @@ export default function UsersManager() {
                 e.stopPropagation();
                 approve(u);
               }}
-              disabled={approving === u._id}
+              disabled={approving === u._id || !can('users.edit')}
+              title={can('users.edit') ? undefined : 'User management is admin-only.'}
             >
               <FaCheck /> {approving === u._id ? 'Approving…' : 'Approve'}
             </Button>
@@ -155,7 +156,7 @@ export default function UsersManager() {
         actions={
           <>
             <Button variant="secondary" href="/dashboard/settings"><FaCog /> Settings</Button>
-            <Button onClick={() => setEditing({ role: 'student', status: 'active' })}><FaPlus /> Add user</Button>
+            <Button onClick={() => setEditing({ role: 'student', status: 'active' })} disabled={!can('users.create')} title={can('users.create') ? undefined : 'User management is admin-only.'}><FaPlus /> Add user</Button>
           </>
         }
       />
@@ -206,7 +207,9 @@ export default function UsersManager() {
           initial={{ name: '', email: '', phone: '', password: '', ...editing }}
           submitLabel={editing._id ? 'Save changes' : 'Create user'}
           onSubmit={save}
-          onDelete={editing._id && editing._id !== me?._id && editing.role !== 'admin' ? remove : undefined}
+          readOnly={editing._id ? !can('users.edit') : !can('users.create')}
+          readOnlyReason="User management is admin-only."
+          onDelete={editing._id && editing._id !== me?._id && editing.role !== 'admin' && can('users.delete') ? remove : undefined}
           deleteLabel="Delete user"
           deleteMessage={`Delete ${editing.name}'s account? Their student/faculty profile is removed; an alumni directory entry is kept.`}
           onClose={() => setEditing(null)}

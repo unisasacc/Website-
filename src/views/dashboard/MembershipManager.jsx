@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FaUserPlus, FaHourglassHalf, FaCheckCircle, FaTimesCircle, FaCog, FaExternalLinkAlt, FaCamera } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
+import { formatPhone } from '@/lib/utils';
 import usePagination from '@/hooks/usePagination';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { formatDate } from '@/lib/utils';
@@ -94,6 +96,7 @@ function Row({ label, children }) {
 }
 
 function ApplicationDetail({ app, onUpdated, onDeleted, onClose }) {
+  const { can } = useAuth();
   const { label: methodName } = usePaymentMethods();
   const [note, setNote] = useState(app.adminNote || '');
   const [gender, setGender] = useState(app.gender || '');
@@ -189,24 +192,24 @@ function ApplicationDetail({ app, onUpdated, onDeleted, onClose }) {
         title={fullName(app)}
         footer={
           <>
-            <Button variant="danger" className="mr-auto" onClick={() => setConfirmDelete(true)} disabled={busy}>Delete</Button>
+            <Button variant="danger" className="mr-auto" onClick={() => setConfirmDelete(true)} disabled={busy || !can('membership.delete')} title={can('membership.delete') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>Delete</Button>
             {app.status === 'approved' && (
               <>
-                <Button variant="secondary" onClick={() => setConfirmMove('executive')} disabled={busy || Boolean(transfer.executive)} title={transfer.executive ? 'Already in Executives' : undefined}>
+                <Button variant="secondary" onClick={() => setConfirmMove('executive')} disabled={busy || Boolean(transfer.executive) || !can('membership.review')} title={transfer.executive ? 'Already in Executives' : can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>
                   {transfer.executive ? 'In Executives ✓' : 'Add to Executives'}
                 </Button>
-                <Button variant="secondary" onClick={() => setConfirmMove('alumni')} disabled={busy || Boolean(transfer.alumni)} title={transfer.alumni ? 'Already in Alumni' : undefined}>
+                <Button variant="secondary" onClick={() => setConfirmMove('alumni')} disabled={busy || Boolean(transfer.alumni) || !can('membership.review')} title={transfer.alumni ? 'Already in Alumni' : can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>
                   {transfer.alumni ? 'In Alumni ✓' : 'Convert to Alumni'}
                 </Button>
               </>
             )}
-            <Button variant="secondary" onClick={() => review()} disabled={busy}>Save changes</Button>
+            <Button variant="secondary" onClick={() => review()} disabled={busy || !can('membership.review')} title={can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>Save changes</Button>
             {/* Moved to Alumni: the membership has ended — no more review actions */}
             {app.status !== 'alumni' && (
               <>
-                {app.status !== 'draft' && <Button variant="secondary" onClick={() => review('draft')} disabled={busy}>Back to draft</Button>}
-                {app.status !== 'rejected' && <Button variant="secondary" onClick={() => review('rejected')} disabled={busy}>Reject</Button>}
-                {app.status !== 'approved' && <Button onClick={() => review('approved')} disabled={busy}>Approve</Button>}
+                {app.status !== 'draft' && <Button variant="secondary" onClick={() => review('draft')} disabled={busy || !can('membership.review')} title={can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>Back to draft</Button>}
+                {app.status !== 'rejected' && <Button variant="secondary" onClick={() => review('rejected')} disabled={busy || !can('membership.review')} title={can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>Reject</Button>}
+                {app.status !== 'approved' && <Button onClick={() => review('approved')} disabled={busy || !can('membership.review')} title={can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>Approve</Button>}
               </>
             )}
           </>
@@ -228,7 +231,7 @@ function ApplicationDetail({ app, onUpdated, onDeleted, onClose }) {
               </div>
             )}
             <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={uploadPhoto} />
-            <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => photoInput.current?.click()} disabled={busy}>
+            <Button variant="secondary" size="sm" className="mt-2 w-full" onClick={() => photoInput.current?.click()} disabled={busy || !can('membership.review')} title={can('membership.review') ? undefined : 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).'}>
               <FaCamera aria-hidden /> {hasPhoto(app) ? 'Change photo' : 'Upload photo'}
             </Button>
             <div className="mt-3 text-center">
@@ -261,7 +264,7 @@ function ApplicationDetail({ app, onUpdated, onDeleted, onClose }) {
                 </select>
                 {gender !== (app.gender || '') && <span className="ml-2 text-xs text-subtle">press Save below</span>}
               </Row>
-              <Row label="Phone (WhatsApp)">{app.phone}{app.backupPhone && ` · backup ${app.backupPhone}`}</Row>
+              <Row label="Phone (WhatsApp)">{formatPhone(app.phone)}{app.backupPhone && ` · backup ${formatPhone(app.backupPhone)}`}</Row>
               <Row label="Email"><a href={`mailto:${app.personalEmail}`} className="text-primary-600 dark:text-primary-400 hover:underline">{app.personalEmail}</a></Row>
               <Row label="Blood / T-shirt">{[app.bloodGroup, app.tshirtSize].filter(Boolean).join(' · ') || '—'}</Row>
               <Row label="Facebook">{app.facebook && <a href={app.facebook} target="_blank" rel="noopener noreferrer" className="text-primary-600 dark:text-primary-400 hover:underline">Open profile</a>}</Row>
@@ -341,6 +344,7 @@ function ApplicationDetail({ app, onUpdated, onDeleted, onClose }) {
 }
 
 export default function MembershipManager() {
+  const { can } = useAuth();
   const { label: methodName } = usePaymentMethods();
   const { data: apps, setData: setApps, loading, error, reload } = useApi('/membership', { initialData: [], select: (res) => res.data || [] });
   const settings = useApi('/settings/membership', { select: (res) => res.data });
@@ -436,7 +440,7 @@ export default function MembershipManager() {
         actions={
           <>
             <ExportButtons filename="membership-applications" title="Membership applications" load={() => ({ columns: csvColumns(methodName), rows: filtered })} disabled={!filtered.length} />
-            <Button variant="secondary" onClick={() => setEditingSettings(true)} disabled={!s}><FaCog /> Registration settings</Button>
+            <Button variant="secondary" onClick={() => setEditingSettings(true)} disabled={!s || !can('settings.edit')} title={can('settings.edit') ? undefined : 'Registration settings are admin-only — ask an admin.'}><FaCog /> Registration settings</Button>
             <Button variant="secondary" onClick={reload} disabled={loading}>Refresh</Button>
           </>
         }
@@ -487,6 +491,8 @@ export default function MembershipManager() {
         <CrudModal
           open
           title="Registration settings"
+          readOnly={!can('settings.edit')}
+          readOnlyReason="Registration settings are admin-only."
           fields={SETTINGS_FIELDS}
           initial={s}
           onSubmit={saveSettings}

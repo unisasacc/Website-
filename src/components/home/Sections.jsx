@@ -88,7 +88,7 @@ export async function TechAndProjectsSection() {
   const showcase = await getProjectShowcase();
   const projects = showcase.show ? showcase.items || [] : [];
   return (
-    <HomeSection className="bg-canvas">
+    <HomeSection id="projects" className="bg-canvas">
       <HomeHeading>Technology Beyond Boundaries</HomeHeading>
       <Stagger className="grid grid-cols-2 gap-6 sm:grid-cols-3 md:grid-cols-5" gap={0.05}>
         {technologies.map((tech) => (
@@ -223,10 +223,16 @@ export async function WorkshopsSection() {
 }
 
 export async function ExecutivesSection() {
-  const executives = (await getCommittee(await getLatestYear())).executives.slice(0, HOME_EXECUTIVE_COUNT);
+  const year = await getLatestYear();
+  const committee = await getCommittee(year);
+  const total = committee.groups.reduce((n, g) => n + g.members.length, 0);
+  // One card per person (someone holding two posts keeps their first/highest post here)
+  const seen = new Set();
+  const executives = committee.executives.filter((person) => !seen.has(person.slug) && seen.add(person.slug)).slice(0, HOME_EXECUTIVE_COUNT);
   return (
     <HomeSection className="bg-canvas">
       <HomeHeading>Current Executive Committee</HomeHeading>
+      <p className="-mt-6 mb-10 text-center text-sm text-muted">{year} committee · {total} member{total === 1 ? '' : 's'} (faculty advisors and student executives)</p>
       <Stagger className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-5">
         {executives.map((person) => (
           <StaggerItem key={person.slug} className="text-center">
@@ -412,7 +418,7 @@ export async function ConnectSection() {
               <Image src="/logo-sm.webp" alt="Club logo" width={96} height={89} className="h-20 w-auto" />
               <p className="mt-3 font-bold uppercase text-ink">South Asia Computer Club</p>
               <p className="text-xs text-muted">University of South Asia</p>
-              <p className="mt-2 text-sm font-medium text-orange-600 dark:text-orange-400">Empowering Innovation Through Technology</p>
+              <p className="mt-2 text-sm font-medium text-orange-600 dark:text-orange-400">{siteConfig.tagline}</p>
             </div>
           </Panel>
         </StaggerItem>

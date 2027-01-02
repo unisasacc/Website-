@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { FaArrowLeft, FaChevronDown, FaExternalLinkAlt } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
+import useAuth from '@/hooks/useAuth';
 import { guestsToText } from '@/lib/news-format';
 import { blocksToHtml } from '@/lib/rich-html';
 import { newsCategories, UPCOMING } from '@/data/news-categories';
@@ -83,6 +84,7 @@ const EVENT_FIELDS = [
 
 export default function NewsEditor({ id }) {
   const router = useRouter();
+  const { can } = useAuth();
   const isNew = !id;
   const [values, setValues] = useState(isNew ? NEW_POST : null);
   const [loadError, setLoadError] = useState('');
@@ -149,6 +151,15 @@ export default function NewsEditor({ id }) {
   };
 
   const publicSlug = values.slug || slugify(values.title);
+  // Action gating (server enforces the same permissions): create vs edit vs publish vs delete
+  const canSave = isNew ? can('news.create') : can('news.edit');
+  const wantsPublish = values.status === 'published';
+  const publishBlocked = wantsPublish && !can('news.publish');
+  // Same image as cover + inline + gallery is usually a mistake: warn (gallery copies of the
+  // cover are also dropped on save by the server; inline copies are left to the author).
+  const inlineSrcs = [...String(values.bodyHtml || '').matchAll(/<img[^>]+src="([^"]+)"/g)].map((m) => m[1]);
+  const mediaSrcs = (values.media || []).filter((m) => m.kind === 'image').map((m) => m.src);
+  const dupImages = [...new Set([values.cover, ...mediaSrcs, ...inlineSrcs].filter((src, i, all) => src && all.indexOf(src) !== i))];
 
   return (
     <form onSubmit={save}>
@@ -163,11 +174,17 @@ export default function NewsEditor({ id }) {
             {!isNew && values.status === 'published' && (
               <Button variant="secondary" href={`/news/${publicSlug}`} target="_blank"><FaExternalLinkAlt /> View</Button>
             )}
-            {!isNew && <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>Delete</Button>}
-            <Button type="submit" disabled={saving || uploading || editorBusy}>{saving ? 'Saving…' : uploading || editorBusy ? 'Uploading media…' : isNew ? 'Create post' : 'Save changes'}</Button>
+            {!isNew && (can('news.delete') ? <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>Delete</Button> : <Button variant="danger" disabled title="You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).">Delete</Button>)}
+            <Button type="submit" disabled={saving || uploading || editorBusy || !canSave || publishBlocked} title={!canSave ? 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).' : publishBlocked ? 'You can save drafts, but publishing needs the news.publish permission — ask an admin.' : undefined}>{saving ? 'Saving…' : uploading || editorBusy ? 'Uploading media…' : isNew ? 'Create post' : 'Save changes'}</Button>
           </>
         }
       />
+      {dupImages.length > 0 && (
+        <Alert type="warning" className="mb-4">The same image is used more than once in this post (cover / article / Photos &amp; videos). Gallery copies of the cover are removed on save; remove inline copies yourself if they are not intentional.</Alert>
+      )}
+      {publishBlocked && (
+        <Alert type="warning" className="mb-4">This post is set to Published, but your role cannot publish — change Status to Draft to save, or ask an admin to grant news.publish.</Alert>
+      )}
 
       <Alert type={status.type || 'info'} className="mb-4">{status.message}</Alert>
 
