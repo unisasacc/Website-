@@ -7,8 +7,7 @@ import {
 } from 'react-icons/fa';
 import useApi from '@/hooks/useApi';
 import useDragSort from '@/hooks/useDragSort';
-import { useUploadTarget } from '@/hooks/useDriveStatus';
-import StorageSelect from '@/components/forms/StorageSelect';
+import useImageStorage from '@/hooks/useImageStorage';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { cn, formatDate } from '@/lib/utils';
 import PageTitle from '@/components/dashboard/PageTitle';
@@ -22,7 +21,7 @@ import Modal from '@/components/ui/Modal';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
 import Skeleton from '@/components/ui/Skeleton';
 
-const SOURCE_LABELS = { upload: ['Uploaded', 'blue'], folder: ['Folder', 'gray'], news: ['From news', 'amber'], drive: ['Google Drive', 'green'] };
+const SOURCE_LABELS = { upload: ['Uploaded', 'blue'], folder: ['Folder', 'gray'], news: ['From news', 'amber'], drive: ['Google Drive', 'green'], cloudinary: ['Cloudinary', 'blue'], cpanel: ['cPanel', 'blue'] };
 const isRemote = (src) => /^https?:/.test(src);
 const selectClass =
   'h-10 rounded-lg border border-line/15 bg-surface px-3 text-sm text-ink focus:border-primary-500 focus:outline-none';
@@ -86,7 +85,7 @@ function IconButton({ label, icon: Icon, active, ...props }) {
 // ---------- upload panel ----------
 
 function UploadPanel({ files, albums, onDone, onCancel }) {
-  const { target, setTarget, drive } = useUploadTarget();
+  const imageStorage = useImageStorage();
   const [album, setAlbum] = useState('');
   const [caption, setCaption] = useState('');
   const [progress, setProgress] = useState(null); // { done, total, errors: [] }
@@ -97,7 +96,7 @@ function UploadPanel({ files, albums, onDone, onCancel }) {
     setProgress({ done: 0, total: files.length, errors });
     for (const [i, file] of files.entries()) {
       try {
-        const res = await sendPhoto('/gallery', file, { album: album || 'Moments', caption: caption || captionFromFile(file.name), target });
+        const res = await sendPhoto('/gallery', file, { album: album || 'Moments', caption: caption || captionFromFile(file.name) });
         added.push(res.data.data);
       } catch (err) {
         errors.push(`${file.name}: ${apiError(err, 'upload failed')}`);
@@ -128,8 +127,12 @@ function UploadPanel({ files, albums, onDone, onCancel }) {
         </label>
       </div>
       <datalist id="gallery-albums">{albums.map((a) => <option key={a} value={a} />)}</datalist>
-      <StorageSelect target={target} onChange={setTarget} drive={drive} disabled={Boolean(progress)} className="mt-4" />
-      {target === 'drive' && <p className="mt-1.5 text-xs text-subtle">Photos are saved in your Google Drive folder “{drive.folderName || 'Website'} → Gallery” and shown on the site from there.</p>}
+      {!imageStorage.loading && imageStorage.label && (
+        <p className="mt-4 text-xs text-subtle">
+          Photos save to: <span className="font-medium text-body">{imageStorage.label}</span> (change it in Settings → Image Storage)
+          {!imageStorage.available && <span className="text-amber-700 dark:text-amber-300"> — not set up yet, uploads will fail until it is</span>}
+        </p>
+      )}
 
       {progress && (
         <div className="mt-4">
@@ -314,7 +317,7 @@ function DrivePicker({ albums, onClose, onAdded }) {
         placeholder={'https://drive.google.com/file/d/…/view?usp=sharing\nhttps://drive.google.com/file/d/…/view?usp=sharing'}
         className="w-full rounded-lg border border-line/20 bg-surface px-3 py-2 font-mono text-xs text-ink placeholder-faint focus:border-primary-500 focus:outline-none"
       />
-      <p className="mt-2 text-xs text-subtle">The photos stay in your Drive; the site keeps a small web-sized copy so the gallery loads fast. To upload new photos straight into Drive, use “Upload photos” and choose “Save to: Google Drive”.</p>
+      <p className="mt-2 text-xs text-subtle">The photos stay in your Drive; the site keeps a small web-sized copy so the gallery loads fast. To upload new photos into Drive, set Google Drive as the default in Settings → Image Storage, then use “Upload photos”.</p>
       {errors.length > 0 && <Alert type="error" className="mt-3">{errors.join(' · ')}</Alert>}
     </Modal>
   );

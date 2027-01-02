@@ -10,7 +10,7 @@ import Alert from '@/components/ui/Alert';
 
 // Play / scrub the video to the moment you want, then "Use this frame" → the picture is uploaded as the thumbnail.
 // `src` must be on this site (/uploads/… or /api/drive/file/…) so the browser may read its pixels.
-export default function ThumbnailPicker({ src, target = 'local', onPick, onClose }) {
+export default function ThumbnailPicker({ src, onPick, onClose }) {
   const video = useRef(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ export default function ThumbnailPicker({ src, target = 'local', onPick, onClose
     try {
       video.current.pause();
       const file = await frameToFile(video.current);
-      onPick(await uploadImage(file, 'news', { target }));
+      onPick(await uploadImage(file, 'news'));
     } catch (err) {
       setError(apiError(err, err?.message || 'Could not save the thumbnail.'));
       setBusy(false);

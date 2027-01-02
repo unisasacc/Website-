@@ -150,10 +150,10 @@ export async function abort(id, { session }) {
   await Promise.all([fs.rm(metaFile(id), { force: true }), fs.rm(partFile(id), { force: true })]);
 }
 
-// Google's picture of a Drive video → stored like any uploaded photo ({ url })
+// Google's picture of a Drive video → stored like any uploaded photo, in the default image storage ({ url })
 export async function driveThumbnail(input = {}, { session }) {
   const id = str(input.id, 200);
   const data = await drive.videoThumbnail(id);
   if (!data) throw new HttpError(404, 'Google Drive has no picture for this video yet (it can take a few minutes after uploading). Pick a frame or upload a picture instead.');
-  return storeImage(data, { folder: 'news', target: input.target === 'drive' ? 'drive' : 'local', name: 'video-thumbnail.jpg', userId: session._id });
+  return storeImage(data, { folder: 'news', name: 'video-thumbnail.jpg', userId: session._id });
 }

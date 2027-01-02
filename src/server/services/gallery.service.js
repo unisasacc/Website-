@@ -1,6 +1,7 @@
 // Photo gallery (Dashboard → Gallery → /gallery and the home page preview).
-// Photos are uploads (stored in MongoDB), files from public/gallery, images picked from news posts, or Google Drive
-// files (uploaded to the site's Drive folder, or added from share links — src/server/services/drive.service.js).
+// New uploads go to the default image storage (Settings → Image Storage: Cloudinary / Google Drive /
+// cPanel) via upload.service.js. Older photos may still be MongoDB uploads, files from public/gallery,
+// images picked from news posts, or Google Drive share links — all keep working unchanged.
 import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
@@ -9,17 +10,16 @@ import connectDB from '@/lib/db';
 import GalleryPhoto from '@/models/GalleryPhoto';
 import Post from '@/models/Post';
 import { DEFAULT_ALBUM, imageSize, scanGalleryFolder } from '@/lib/gallery';
-import { encodeImage } from '@/lib/image-encode';
-import { addLink, uploadBuffer } from '@/server/services/drive.service';
+import { addLink } from '@/server/services/drive.service';
+import { storeImage } from '@/server/services/upload.service';
 import { HttpError } from '@/server/http';
 import { assertId, notFound, str, toPlain } from '@/server/validate';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // before re-encoding
-const MAX_EDGE = 2000; // longest side after re-encoding
 const NOT_DELETED = { deletedAt: { $exists: false } };
 
 // Public URL of a photo. Uploads carry their version in the path, so a replaced picture gets a new URL.
-const srcOf = (p) => (p.source === 'upload' || p.image?.contentType ? `/api/gallery/image/${p._id}/${p.version || 1}` : p.src);
+const srcOf = (p) => p.src || (p.source === 'upload' || p.image?.contentType ? `/api/gallery/image/${p._id}/${p.version || 1}` : '');
 
 // Display order everywhere: pinned first, then by serial number (1, 2, 3…), then photos without a serial, newest first
 const ordered = (rows) =>
@@ -142,16 +142,6 @@ export async function albumNames() {
   return (await GalleryPhoto.distinct('album', NOT_DELETED)).filter(Boolean).sort((a, b) => a.localeCompare(b));
 }
 
-// Any image (JPEG / PNG / WebP / GIF / HEIC…) → upright WebP, at most 2000 px, metadata stripped
-async function encode(file) {
-  if (!file || typeof file === 'string' || !file.size) throw new HttpError(400, 'Choose a photo to upload.');
-  if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The photo must be 10 MB or smaller.');
-  const encoded = await encodeImage(Buffer.from(await file.arrayBuffer()), { maxEdge: MAX_EDGE });
-  if (!encoded) throw new HttpError(400, 'That file is not an image we can read. Use JPG, PNG or WebP.');
-  const { data, contentType, width, height } = encoded;
-  return { image: { data, contentType, size: data.length }, width, height };
-}
-
 const cleanMeta = (input = {}) => ({
   ...(input.caption !== undefined && { caption: str(input.caption, 200) }),
   ...(input.album !== undefined && { album: str(input.album, 80) || DEFAULT_ALBUM }),
@@ -159,28 +149,26 @@ const cleanMeta = (input = {}) => ({
   ...(input.featured !== undefined && { featured: input.featured === true || input.featured === 'true' }),
 });
 
-// One photo per request (multipart: photo, caption?, album?, target?)
-//   target 'local' (default) → stored in MongoDB · 'drive' → saved in Google Drive (Gallery folder), shown from there
+// One photo per request (multipart: photo, caption?, album?) → saved to the default image storage
+// (Settings → Image Storage). Any old `target` field is ignored.
 export async function uploadPhoto(form, { userId } = {}) {
-  const encoded = await encode(form.get('photo'));
+  const photo = form.get('photo');
+  if (!photo || typeof photo === 'string' || !photo.size) throw new HttpError(400, 'Choose a photo to upload.');
+  if (photo.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The photo must be 10 MB or smaller.');
   const meta = cleanMeta({ caption: form.get('caption') ?? '', album: form.get('album') ?? DEFAULT_ALBUM });
-  if (str(form.get('target'), 10) === 'drive') {
-    const photo = form.get('photo');
-    const base = str(photo?.name, 100).replace(/\.[^.]+$/, '') || 'gallery-photo';
-    const file = await uploadBuffer({
-      data: encoded.image.data,
-      name: `${base}.${encoded.image.contentType.split('/')[1].replace('jpeg', 'jpg')}`,
-      mimeType: encoded.image.contentType,
-      folder: 'gallery',
-      kind: 'image',
-      width: encoded.width,
-      height: encoded.height,
-      userId,
-    });
-    const row = await GalleryPhoto.create({ source: 'drive', src: file.src, driveId: file.id, width: encoded.width, height: encoded.height, ...meta, createdBy: userId });
-    return toAdmin(row.toObject());
-  }
-  const row = await GalleryPhoto.create({ source: 'upload', ...encoded, ...meta, createdBy: userId });
+  const stored = await storeImage(Buffer.from(await photo.arrayBuffer()), { folder: 'gallery', name: photo.name, userId });
+  const row = await GalleryPhoto.create({
+    source: stored.provider,
+    src: stored.url,
+    provider: stored.provider,
+    ...(stored.driveId && { driveId: stored.driveId }),
+    ...(stored.publicId && { publicId: stored.publicId }),
+    ...(stored.path && { path: stored.path }),
+    width: stored.width,
+    height: stored.height,
+    ...meta,
+    createdBy: userId,
+  });
   return toAdmin(row.toObject());
 }
 
@@ -199,7 +187,7 @@ export async function addFromDrive(input = {}, { userId } = {}) {
         continue;
       }
       const caption = meta.caption || (file.name ? file.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200) : '');
-      const row = await GalleryPhoto.create({ source: 'drive', src: file.src, driveId: file.id, width: file.width || 1200, height: file.height || 900, ...meta, caption, createdBy: userId });
+      const row = await GalleryPhoto.create({ source: 'drive', src: file.src, provider: 'drive', driveId: file.id, width: file.width || 1200, height: file.height || 900, ...meta, caption, createdBy: userId });
       photos.push(toAdmin(row.toObject()));
     } catch (error) {
       errors.push(`${link.length > 60 ? `${link.slice(0, 57)}…` : link}: ${error.message}`);
@@ -208,13 +196,36 @@ export async function addFromDrive(input = {}, { userId } = {}) {
   return { added: photos.length, photos, errors };
 }
 
-// "Change picture": any photo (upload, folder or news) gets a new stored image
-export async function replaceImage(id, form) {
+// "Change picture": the new picture goes to the default image storage (Settings → Image Storage)
+export async function replaceImage(id, form, { userId } = {}) {
   assertId(id, 'photo');
-  const encoded = await encode(form.get('photo'));
+  const photo = form.get('photo');
+  if (!photo || typeof photo === 'string' || !photo.size) throw new HttpError(400, 'Choose a photo to upload.');
+  if (photo.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The photo must be 10 MB or smaller.');
+  const existing = await GalleryPhoto.findOne({ _id: id, ...NOT_DELETED }).select('_id').lean();
+  if (!existing) throw notFound('Photo');
+  const stored = await storeImage(Buffer.from(await photo.arrayBuffer()), { folder: 'gallery', name: photo.name, userId });
   const row = await GalleryPhoto.findOneAndUpdate(
     { _id: id, ...NOT_DELETED },
-    { $set: { ...encoded, source: 'upload', src: '' }, $unset: { driveId: 1 }, $inc: { version: 1 } },
+    {
+      $set: {
+        source: stored.provider,
+        src: stored.url,
+        provider: stored.provider,
+        width: stored.width,
+        height: stored.height,
+        ...(stored.driveId ? { driveId: stored.driveId } : {}),
+        ...(stored.publicId ? { publicId: stored.publicId } : {}),
+        ...(stored.path ? { path: stored.path } : {}),
+      },
+      $unset: {
+        image: 1,
+        ...(stored.driveId ? {} : { driveId: 1 }),
+        ...(stored.publicId ? {} : { publicId: 1 }),
+        ...(stored.path ? {} : { path: 1 }),
+      },
+      $inc: { version: 1 },
+    },
     { returnDocument: 'after' }
   ).lean();
   if (!row) throw notFound('Photo');

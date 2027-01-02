@@ -1,8 +1,10 @@
 // Image uploads for every photo field (news covers and article images, executive / alumni / profile photos,
-// About page photo…). Files are re-encoded to WebP (when sharp is available) and saved either
-//   on this server — UPLOAD_DIR (default <app>/uploads), served by app/uploads/[...path]/route.js at
-//                     /uploads/<folder>/<yyyy>/<mm>/<name>.webp
-//   or in Google Drive (admins, `target: 'drive'`) — served at /api/drive/file/<id> (src/server/services/drive.service.js)
+// About page photo, gallery…). Files are re-encoded to WebP (when sharp is available) and saved to the
+// default destination chosen in Dashboard → Settings → Image Storage (image-storage.service.js):
+//   cloudinary → the club's Cloudinary account (https://res.cloudinary.com/…)
+//   drive      → Google Drive, served at /api/drive/file/<id> (src/server/services/drive.service.js)
+//   cpanel     → this server's UPLOAD_DIR folder, served by app/uploads/[...path]/route.js at
+//                /uploads/<folder>/<yyyy>/<mm>/<name>.webp (unavailable on Vercel)
 // Not in public/: Next.js only serves public files that existed at build time, so runtime uploads (cPanel) live
 // outside it. Keep the uploads folder when you redeploy — it's the only copy of the pictures and videos.
 // Videos are uploaded in chunks by src/server/services/media.service.js and stored in UPLOAD_DIR/videos.
@@ -15,7 +17,8 @@ import { encodeImage } from '@/lib/image-encode';
 import { uploadPreset } from '@/lib/upload-presets';
 import { UPLOAD_DIR } from '@/lib/upload-dir';
 import { uploadBuffer } from '@/server/services/drive.service';
-import { cloudinaryEnabled, uploadImageBuffer } from '@/server/services/cloudinary.service';
+import { uploadImageBuffer } from '@/server/services/cloudinary.service';
+import { CPANEL_UNAVAILABLE_MESSAGE, cpanelAvailable, resolveImageProvider } from '@/server/services/image-storage.service';
 
 export { UPLOAD_DIR };
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // before re-encoding
@@ -29,6 +32,7 @@ export const UPLOAD_FOLDERS = {
   executives: 800, // + quality range in src/lib/upload-presets.js
   alumni: 1000,
   profiles: 1000,
+  gallery: 2000,
 };
 const MEMBER_FOLDERS = ['profiles'];
 
@@ -45,9 +49,12 @@ export async function newUploadPath(folder, ext) {
   return { dir, file: path.join(dir, name), url: `/uploads/${[...parts, name].join('/')}` };
 }
 
-// Image bytes → stored picture { url, width, height, size, provider, driveId? }.
-// target 'drive' puts it in Google Drive (admins only — checked by the caller).
-export async function storeImage(buffer, { folder = 'general', target = 'local', name = '', userId } = {}) {
+// Image bytes → stored picture { url, width, height, size, provider, publicId? | driveId? | path? }.
+// `target` is only for internal callers that must pin a destination; normally the dashboard default
+// (Settings → Image Storage) decides — including for members' profile photos.
+export async function storeImage(buffer, { folder = 'general', target, name = '', userId } = {}) {
+  const provider = await resolveImageProvider(target);
+  if (provider === 'cpanel' && !cpanelAvailable()) throw new HttpError(400, CPANEL_UNAVAILABLE_MESSAGE);
   const maxEdge = UPLOAD_FOLDERS[folder] || 2000;
   // Folders with a preset (executives…) get a size + quality range (src/lib/upload-presets.js)
   const preset = uploadPreset(folder);
@@ -55,36 +62,37 @@ export async function storeImage(buffer, { folder = 'general', target = 'local',
   // WebP via sharp; on servers without sharp the original JPEG / PNG / WebP / GIF is kept (src/lib/image-encode.js)
   const encoded = await encodeImage(buffer, options);
   if (!encoded) throw new HttpError(400, 'That file is not an image we can read. Use JPG, PNG, WebP or GIF.');
-  if (target === 'drive') {
+  if (provider === 'drive') {
     const base = str(name, 100).replace(/\.[^.]+$/, '') || `${folder}-photo`;
-    const file = await uploadBuffer({ data: encoded.data, name: `${base}${encoded.ext}`, mimeType: encoded.contentType, folder: folder === 'news' ? 'news' : 'general', kind: 'image', width: encoded.width, height: encoded.height, userId });
+    const driveFolder = folder === 'news' ? 'news' : folder === 'gallery' ? 'gallery' : 'general';
+    const file = await uploadBuffer({ data: encoded.data, name: `${base}${encoded.ext}`, mimeType: encoded.contentType, folder: driveFolder, kind: 'image', width: encoded.width, height: encoded.height, userId });
     return { url: file.src, width: encoded.width, height: encoded.height, size: encoded.data.length, provider: 'drive', driveId: file.id };
   }
-  // CLOUDINARY_URL set → "This website" uploads go to Cloudinary, not the server's disk (cloudinary.service.js)
-  if (cloudinaryEnabled()) {
+  if (provider === 'cloudinary') {
     try {
       const up = await uploadImageBuffer(encoded.data, { folder });
       return { url: up.url, width: up.width || encoded.width, height: up.height || encoded.height, size: up.size || encoded.data.length, provider: 'cloudinary', publicId: up.publicId };
     } catch (error) {
+      if (error instanceof HttpError) throw error;
       console.error('Cloudinary upload failed:', error?.message || error);
-      throw new HttpError(502, 'Could not save the image to Cloudinary. Please try again.');
+      throw new HttpError(502, 'Could not save the image to Cloudinary. Check the account in Dashboard → Settings → Image Storage, then try again.');
     }
   }
+  // cpanel: this server's upload folder (keep UPLOAD_DIR outside the app folder so redeploys keep the files)
   const { file, url } = await newUploadPath(folder, encoded.ext);
   await fs.writeFile(file, encoded.data);
-  return { url, width: encoded.width, height: encoded.height, size: encoded.data.length, provider: 'local' };
+  return { url, width: encoded.width, height: encoded.height, size: encoded.data.length, provider: 'cpanel', path: url };
 }
 
-// multipart: file, folder?, target? ('local' | 'drive') → { url, width, height, size, provider }
+// multipart: file, folder? → { url, width, height, size, provider, … }
+// The destination is the site default (Settings → Image Storage); any old `target` field is ignored.
 export async function saveImage(form, { session }) {
   const file = form.get('file');
   if (!file || typeof file === 'string' || !file.size) throw new HttpError(400, 'Choose an image to upload.');
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The image must be 10 MB or smaller.');
   const folder = UPLOAD_FOLDERS[str(form.get('folder'), 20)] ? str(form.get('folder'), 20) : 'general';
   if (session.role !== 'admin' && !MEMBER_FOLDERS.includes(folder)) throw new HttpError(403, 'You can only upload your profile photo.');
-  const target = str(form.get('target'), 10) === 'drive' ? 'drive' : 'local';
-  if (target === 'drive' && session.role !== 'admin') throw new HttpError(403, 'Only admins can upload to Google Drive.');
-  return storeImage(Buffer.from(await file.arrayBuffer()), { folder, target, name: file.name, userId: session._id });
+  return storeImage(Buffer.from(await file.arrayBuffer()), { folder, name: file.name, userId: session._id });
 }
 
 // /uploads/<...parts> → { file (absolute path), size, contentType, video } or null

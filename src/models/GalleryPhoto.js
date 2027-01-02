@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 
-export const GALLERY_SOURCES = ['upload', 'folder', 'news', 'drive'];
+export const GALLERY_SOURCES = ['upload', 'folder', 'news', 'drive', 'cloudinary', 'cpanel'];
 
 // One photo on /gallery (and the home page preview). Managed in Dashboard → Gallery.
 //   upload → the image is stored here (re-encoded WebP) and served by /api/gallery/image/<id>/<version>
@@ -8,12 +8,17 @@ export const GALLERY_SOURCES = ['upload', 'folder', 'news', 'drive'];
 //   news   → a news post's cover / body image (`src` is that image, `post` the post)
 //   drive  → a Google Drive file (uploaded to the site's Drive folder or added from a share link);
 //            `src` is /api/drive/file/<driveId>
+//   cloudinary / cpanel → uploaded to the default image storage (Settings → Image Storage);
+//            `src` is the image address, `provider` + `publicId` / `path` identify the stored file
 // Replacing the picture stores a new upload and bumps `version`, so caches never show the old one.
 const GalleryPhotoSchema = new mongoose.Schema(
   {
     source: { type: String, enum: GALLERY_SOURCES, default: 'upload', index: true },
     src: { type: String, trim: true, default: '' }, // folder / news / drive photos (uploads compute theirs)
     driveId: { type: String, trim: true }, // drive photos
+    provider: { type: String, trim: true, default: '' }, // cloudinary | drive | cpanel for uploaded photos
+    publicId: { type: String, trim: true }, // cloudinary photos
+    path: { type: String, trim: true }, // cpanel photos (/uploads/…)
     image: {
       data: { type: Buffer, select: false },
       contentType: { type: String, default: '' },

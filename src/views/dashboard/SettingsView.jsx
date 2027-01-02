@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
 import DriveSettings from './DriveSettings';
+import ImageStorageSettings from './ImageStorageSettings';
 
 const PINNED_ZONES = ['Asia/Dhaka', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'America/New_York', 'UTC'];
 
@@ -380,6 +381,10 @@ export default function SettingsView() {
 
         <EmailSettings />
 
+
+        <div className="xl:col-span-2">
+          <ImageStorageSettings />
+        </div>
 
         <div className="xl:col-span-2">
           <DriveSettings />

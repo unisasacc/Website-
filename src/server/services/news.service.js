@@ -116,11 +116,24 @@ function cleanMedia(items) {
     const src = str(item?.src, 600);
     if (!kind || !MEDIA_SRC.test(src)) continue;
     const driveId = driveIdFromSrc(src);
-    const entry = { kind, provider: driveId ? 'drive' : src.startsWith('/') ? 'local' : 'link', src };
+    // Images keep the storage they were uploaded to (Settings → Image Storage); videos keep local/drive.
+    const known = ['cloudinary', 'drive', 'cpanel', 'local', 'link'];
+    const derived = driveId
+      ? 'drive'
+      : /^https:\/\/res\.cloudinary\.com\//.test(src)
+        ? 'cloudinary'
+        : src.startsWith('/uploads/')
+          ? 'cpanel'
+          : src.startsWith('/')
+            ? 'local'
+            : 'link';
+    const entry = { kind, provider: known.includes(item.provider) ? item.provider : derived, src };
     if (driveId) {
       entry.driveId = driveId;
       entry.public = item.public !== false;
     }
+    if (str(item.publicId, 300)) entry.publicId = str(item.publicId, 300);
+    if (str(item.path, 600)) entry.path = str(item.path, 600);
     const poster = str(item.poster, 600);
     if (kind === 'video' && MEDIA_SRC.test(poster)) entry.poster = poster;
     const caption = str(item.caption, 300);

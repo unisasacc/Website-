@@ -7,6 +7,7 @@ import { apiSecure, apiError } from '@/lib/api-client';
 import { captureFrame, uploadVideo } from '@/lib/media-upload';
 import { driveIdFromSrc } from '@/lib/drive-link';
 import { useUploadTarget } from '@/hooks/useDriveStatus';
+import useImageStorage from '@/hooks/useImageStorage';
 import useDragSort from '@/hooks/useDragSort';
 import { cn } from '@/lib/utils';
 import { uploadImage, uploadImageData } from './ImageField';
@@ -17,8 +18,8 @@ import Badge from '@/components/ui/Badge';
 import Modal from '@/components/ui/Modal';
 import Alert from '@/components/ui/Alert';
 
-const PROVIDER = { local: ['Website', 'blue'], drive: ['Google Drive', 'green'], link: ['Link', 'gray'] };
-const providerOf = (item) => item.provider || (item.src?.startsWith('/api/drive/') ? 'drive' : item.src?.startsWith('/') ? 'local' : 'link');
+const PROVIDER = { cloudinary: ['Cloudinary', 'blue'], drive: ['Google Drive', 'green'], cpanel: ['cPanel', 'blue'], local: ['Website', 'blue'], link: ['Link', 'gray'] };
+const providerOf = (item) => item.provider || (item.src?.startsWith('/api/drive/') ? 'drive' : /^https:\/\/res\.cloudinary\.com\//.test(item.src || '') ? 'cloudinary' : item.src?.startsWith('/uploads/') ? 'cpanel' : item.src?.startsWith('/') ? 'local' : 'link');
 const captionOf = (name = '') => {
   const base = name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim();
   return /^(img|vid|dsc|pxl|mov|video|photo|image|screenshot|whatsapp (image|video))[\s_-]*\d/i.test(base) || /^[\d\s-]+$/.test(base) ? '' : base.slice(0, 300);
@@ -35,7 +36,7 @@ function IconButton({ label, icon: Icon, className, ...props }) {
 }
 
 // Paste Google Drive links (one per line) → photos / videos shown from Drive
-function DriveLinksModal({ target, onAdd, onClose }) {
+function DriveLinksModal({ onAdd, onClose }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState([]);
@@ -52,7 +53,7 @@ function DriveLinksModal({ target, onAdd, onClose }) {
         const item = { kind: file.kind, src: file.src, width: file.width, height: file.height, caption: captionOf(file.name), ...(file.kind === 'video' && { public: file.public }) };
         if (file.kind === 'video') {
           // Google's picture of the video, when it already has one
-          item.poster = await apiSecure.post('/drive/thumbnail', { id: file.id, target }).then((r) => r.data.data.url, () => '');
+          item.poster = await apiSecure.post('/drive/thumbnail', { id: file.id }).then((r) => r.data.data.url, () => '');
         }
         added.push(item);
       } catch (err) {
@@ -97,13 +98,14 @@ function DriveLinksModal({ target, onAdd, onClose }) {
 }
 
 /**
- * "Photos & videos" of a news post: upload photos and videos (to this website or Google Drive), add Google Drive
+ * "Photos & videos" of a news post: upload photos (default image storage) and videos (this website or Google Drive), add Google Drive
  * links, drag to reorder, captions, video thumbnails (automatic, picked from a frame, uploaded, or Google's).
  *   <MediaEditor items={values.media} onChange={(update) => …} onBusyChange={setUploading} onSetCover={(src) => …} />
  * `onChange` receives an updater function (list → new list), so uploads finishing later never lose other edits.
  */
 export default function MediaEditor({ items = [], onChange, onBusyChange, onSetCover, disabled }) {
-  const { target, setTarget, drive } = useUploadTarget();
+  const { target, setTarget, drive } = useUploadTarget(); // videos only — images follow Settings → Image Storage
+  const imageStorage = useImageStorage();
   const [pending, setPending] = useState([]); // uploads in progress: { key, kind, name, preview, progress, error, controller }
   const [linking, setLinking] = useState(false);
   const [picking, setPicking] = useState(null); // index of the video whose frame is being picked
@@ -153,11 +155,23 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
     for (const job of jobs) queue.current = queue.current.then(() => (kind === 'image' ? photoJob(job) : videoJob(job)));
   };
 
-  const photoJob = async ({ file, key, controller, where }) => {
+  const photoJob = async ({ file, key, controller }) => {
     if (controller.signal.aborted) return;
     try {
-      const data = await uploadImageData(file, 'news', { target: where });
-      append([{ kind: 'image', src: data.url, width: data.width, height: data.height, caption: captionOf(file.name) }]);
+      const data = await uploadImageData(file, 'news');
+      append([
+        {
+          kind: 'image',
+          src: data.url,
+          provider: data.provider,
+          ...(data.driveId && { driveId: data.driveId }),
+          ...(data.publicId && { publicId: data.publicId }),
+          ...(data.path && { path: data.path }),
+          width: data.width,
+          height: data.height,
+          caption: captionOf(file.name),
+        },
+      ]);
       dropPending(key);
     } catch (err) {
       patchPending(key, { error: apiError(err, 'Upload failed.') });
@@ -176,7 +190,7 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
         /* no automatic thumbnail — one can be picked or uploaded afterwards */
       }
       const video = await uploadVideo(file, { target: where, signal: controller.signal, onProgress: (progress) => patchPending(key, { progress }) });
-      const poster = thumb ? await uploadImage(thumb.file, 'news', { target: where }).catch(() => '') : '';
+      const poster = thumb ? await uploadImage(thumb.file, 'news').catch(() => '') : '';
       append([
         {
           kind: 'video',
@@ -221,8 +235,14 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
         <Button size="sm" variant="secondary" onClick={() => photoInput.current?.click()} disabled={locked}><FaImages /> Add photos</Button>
         <Button size="sm" variant="secondary" onClick={() => videoInput.current?.click()} disabled={locked}><FaVideo /> Add videos</Button>
         <Button size="sm" variant="secondary" onClick={() => setLinking(true)} disabled={locked}><FaGoogleDrive className="text-green-600 dark:text-green-400" /> Google Drive link</Button>
-        <StorageSelect target={target} onChange={setTarget} drive={drive} disabled={locked} className="sm:ml-auto" />
+        <StorageSelect target={target} onChange={setTarget} drive={drive} disabled={locked} className="sm:ml-auto" label="Videos save to:" />
       </div>
+      {!imageStorage.loading && imageStorage.label && (
+        <p className="text-xs text-subtle">
+          Photos save to: <span className="font-medium text-body">{imageStorage.label}</span> (Settings → Image Storage)
+          {!imageStorage.available && <span className="text-amber-700 dark:text-amber-300"> — not set up yet</span>}
+        </p>
+      )}
       <input ref={photoInput} type="file" accept="image/*,.heic,.heif" multiple hidden onChange={(e) => pickFiles(e, 'image')} />
       <input ref={videoInput} type="file" accept="video/*,.mp4,.mov,.webm,.mkv,.m4v" multiple hidden onChange={(e) => pickFiles(e, 'video')} />
       <input
@@ -234,7 +254,7 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
           const file = e.target.files?.[0];
           e.target.value = '';
           const index = thumbTarget.current;
-          if (file && index !== null) changeThumb(index, () => uploadImage(file, 'news', { target }));
+          if (file && index !== null) changeThumb(index, () => uploadImage(file, 'news'));
         }}
       />
 
@@ -322,7 +342,7 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
                         label="Thumbnail: use Google Drive’s picture"
                         icon={FaGoogleDrive}
                         disabled={locked || changing}
-                        onClick={() => changeThumb(i, async () => (await apiSecure.post('/drive/thumbnail', { id: item.driveId || driveIdFromSrc(item.src), target })).data.data.url)}
+                        onClick={() => changeThumb(i, async () => (await apiSecure.post('/drive/thumbnail', { id: item.driveId || driveIdFromSrc(item.src) })).data.data.url)}
                       />
                     )}
                     {isVideo && item.poster && <IconButton label="Remove the thumbnail" icon={FaTimes} disabled={locked || changing} onClick={() => setItem(i, { poster: '' })} />}
@@ -380,11 +400,10 @@ export default function MediaEditor({ items = [], onChange, onBusyChange, onSetC
         A thumbnail is taken from the video automatically — change it with <FaCamera className="inline" aria-hidden /> (pick a frame) or <FaUpload className="inline" aria-hidden /> (upload a picture).
       </p>
 
-      {linking && <DriveLinksModal target={target} onAdd={append} onClose={() => setLinking(false)} />}
+      {linking && <DriveLinksModal onAdd={append} onClose={() => setLinking(false)} />}
       {picking !== null && items[picking] && (
         <ThumbnailPicker
           src={items[picking].src}
-          target={target}
           onClose={() => setPicking(null)}
           onPick={(poster) => {
             setItem(picking, { poster });

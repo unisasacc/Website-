@@ -3,10 +3,9 @@ import { useRef, useState } from 'react';
 import { FaCloudUploadAlt, FaGoogleDrive, FaImage, FaTimes } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { parseDriveLink } from '@/lib/drive-link';
-import { useUploadTarget } from '@/hooks/useDriveStatus';
+import useImageStorage from '@/hooks/useImageStorage';
 import { cn } from '@/lib/utils';
 import { uploadPreset } from '@/lib/upload-presets';
-import StorageSelect from './StorageSelect';
 
 const toBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 
@@ -56,20 +55,20 @@ async function shrink(file, folder) {
   }
 }
 
-// Uploads one image → { url, width, height, size, provider }. `folder`: news | about | executives | alumni | profiles | general
-// `target`: 'local' (this website, /uploads/…) or 'drive' (Google Drive, /api/drive/file/… — admins only)
-export async function uploadImageData(file, folder = 'general', { target = 'local' } = {}) {
+// Uploads one image → { url, width, height, size, provider, publicId? | driveId? | path? }.
+// `folder`: news | about | executives | alumni | profiles | general | gallery
+// The destination is the site default (Dashboard → Settings → Image Storage), decided by the server.
+export async function uploadImageData(file, folder = 'general') {
   const form = new FormData();
   form.append('file', await shrink(file, folder));
   form.append('folder', folder);
-  form.append('target', target);
   const res = await apiSecure.post('/uploads', form);
   return res.data.data;
 }
 
 // Uploads one image → its URL
-export async function uploadImage(file, folder = 'general', options) {
-  return (await uploadImageData(file, folder, options)).url;
+export async function uploadImage(file, folder = 'general') {
+  return (await uploadImageData(file, folder)).url;
 }
 
 // A Google Drive share link → the photo's address on this site (/api/drive/file/<id>). Admins only.
@@ -82,12 +81,12 @@ export async function imageFromDriveLink(url) {
  * Photo field: paste an image link OR upload a file (button or drag & drop), with a preview.
  *   <ImageField label="Photo" name="photo" value={url} onChange={(url) => …} folder="executives" />
  * In EntityForm: { name: 'photo', label: 'Photo', type: 'image', folder: 'executives' }
- * `drive` (admin pages): choose "Save to: This website | Google Drive", and a pasted Google Drive share link is
- * turned into a photo shown from Drive.
+ * `drive` (admin pages): a pasted Google Drive share link is turned into a photo shown from Drive.
+ * Uploads always go to the default image storage (Settings → Image Storage), shown under the field.
  */
 export default function ImageField({ label, name, value = '', onChange, folder = 'general', placeholder = 'https://… or upload', help, required, disabled, aspect = 'square', drive = false }) {
   const input = useRef(null);
-  const storage = useUploadTarget({ enabled: drive });
+  const storage = useImageStorage();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
@@ -99,7 +98,7 @@ export default function ImageField({ label, name, value = '', onChange, folder =
     setBusy(true);
     setError('');
     try {
-      onChange(await uploadImage(file, folder, { target: drive ? storage.target : 'local' }));
+      onChange(await uploadImage(file, folder));
       setBroken(false);
     } catch (err) {
       setError(apiError(err, 'Upload failed. Please try again.'));
@@ -197,7 +196,12 @@ export default function ImageField({ label, name, value = '', onChange, folder =
               <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400"><FaGoogleDrive aria-hidden /> From Google Drive</span>
             )}
           </div>
-          {drive && <StorageSelect target={storage.target} onChange={storage.setTarget} drive={storage.drive} disabled={locked} compact />}
+          {!storage.loading && storage.label && (
+            <p className="text-xs text-subtle">
+              Uploads save to: <span className="font-medium text-body">{storage.label}</span>
+              {!storage.available && <span className="text-amber-700 dark:text-amber-300"> (not set up yet — check Settings → Image Storage)</span>}
+            </p>
+          )}
         </div>
         <input
           ref={input}

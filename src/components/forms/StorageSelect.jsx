@@ -4,18 +4,19 @@ import { FaGoogleDrive, FaServer } from 'react-icons/fa';
 import { cn } from '@/lib/utils';
 
 /**
- * "Save to: This website | Google Drive" switch for uploads (admin pages).
+ * "Videos save to: This website | Google Drive" switch (admin pages). Images no longer use this —
+ * they follow the default in Settings → Image Storage.
  *   const { target, setTarget, drive } = useUploadTarget();
  *   <StorageSelect target={target} onChange={setTarget} drive={drive} />
  */
-export default function StorageSelect({ target, onChange, drive, disabled, className, compact = false }) {
+export default function StorageSelect({ target, onChange, drive, disabled, className, compact = false, label = 'Save to:' }) {
   const options = [
     { value: 'local', label: compact ? 'Website' : 'This website', icon: FaServer },
     { value: 'drive', label: 'Google Drive', icon: FaGoogleDrive, off: !drive?.connected },
   ];
   return (
     <div className={cn('flex flex-wrap items-center gap-2 text-xs', className)}>
-      <span className="font-medium text-body">Save to:</span>
+      <span className="font-medium text-body">{label}</span>
       <div className="inline-flex rounded-lg border border-line/15 bg-canvas-2 p-0.5" role="radiogroup" aria-label="Where to save uploads">
         {options.map(({ value, label, icon: Icon, off }) => (
           <button

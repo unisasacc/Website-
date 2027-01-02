@@ -10,7 +10,6 @@ import { slugify } from '@/lib/utils';
 import EntityForm, { setPath } from '@/components/forms/EntityForm';
 import { uploadImage } from '@/components/forms/ImageField';
 import MediaEditor from '@/components/forms/MediaEditor';
-import { useUploadTarget } from '@/hooks/useDriveStatus';
 import PageTitle from '@/components/dashboard/PageTitle';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -84,7 +83,6 @@ const EVENT_FIELDS = [
 // Uploads a picture and adds it to the body as ![caption](/uploads/…) — the article shows it full width
 function InsertImage({ onInsert, disabled }) {
   const input = useRef(null);
-  const { target } = useUploadTarget();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pick = async (file) => {
@@ -92,7 +90,7 @@ function InsertImage({ onInsert, disabled }) {
     setBusy(true);
     setError('');
     try {
-      const url = await uploadImage(file, 'news', { target });
+      const url = await uploadImage(file, 'news');
       const caption = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
       onInsert(`![${caption}](${url})`);
     } catch (err) {

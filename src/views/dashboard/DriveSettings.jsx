@@ -50,7 +50,7 @@ export default function DriveSettings() {
         setData(res.data.data);
         setForm({ clientId: res.data.data.clientId || '', clientSecret: '' });
         if (result) {
-          setStatus(result === 'connected' ? { type: 'success', message: 'Google Drive is connected. You can now choose “Save to: Google Drive” when uploading.' } : { type: 'error', message: params.get('message') || 'Could not connect Google Drive.' });
+          setStatus(result === 'connected' ? { type: 'success', message: 'Google Drive is connected. To save images there, choose Google Drive as the default in Image Storage above.' } : { type: 'error', message: params.get('message') || 'Could not connect Google Drive.' });
           setTimeout(() => document.getElementById('google-drive')?.scrollIntoView({ behavior: 'smooth' }), 300);
         }
       })
@@ -83,7 +83,7 @@ export default function DriveSettings() {
         <span className="rounded-lg bg-green-50 p-2.5 text-green-600 dark:bg-green-500/15 dark:text-green-300"><FaGoogleDrive /></span>
         <div>
           <h2 className="text-base">Google Drive</h2>
-          <p className="mt-0.5 text-sm text-subtle">Save gallery photos and news photos / videos in the club’s Google Drive instead of this server.</p>
+          <p className="mt-0.5 text-sm text-subtle">Connect the club’s Google account once. Images use Drive when it is the default in Image Storage above; videos can still choose Drive per upload.</p>
         </div>
       </div>
 
