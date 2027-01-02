@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
 import connectDB from '@/lib/db';
 import ContactMessage, { CONTACT_STATUSES } from '@/models/ContactMessage';
-import { requireAdmin, unauthorizedResponse } from '@/lib/auth-guard';
+import { route } from '@/server/http';
 import { recordActivity } from '@/server/services/audit.service';
 
 function invalidId() {
@@ -13,11 +13,9 @@ function notFound() {
   return NextResponse.json({ success: false, message: 'Message not found.' }, { status: 404 });
 }
 
-// Admin: change status
-export async function PATCH(req, { params }) {
-  const session = requireAdmin(req);
-  if (!session) return unauthorizedResponse();
-  const { id } = await params;
+// Dashboard: change status — messages.edit permission
+async function updateMessage({ req, params, session }) {
+  const { id } = params;
   if (!mongoose.Types.ObjectId.isValid(id)) return invalidId();
   try {
     const { status } = await req.json();
@@ -35,11 +33,9 @@ export async function PATCH(req, { params }) {
   }
 }
 
-// Admin: delete
-export async function DELETE(req, { params }) {
-  const session = requireAdmin(req);
-  if (!session) return unauthorizedResponse();
-  const { id } = await params;
+// Dashboard: delete — messages.delete permission
+async function deleteMessage({ params }) {
+  const { id } = params;
   if (!mongoose.Types.ObjectId.isValid(id)) return invalidId();
   try {
     await connectDB();
@@ -52,3 +48,6 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
   }
 }
+
+export const PATCH = route(updateMessage, { permission: 'messages.edit' });
+export const DELETE = route(deleteMessage, { permission: 'messages.delete' });

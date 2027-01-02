@@ -1,5 +1,5 @@
 import { TbLayoutDashboard } from 'react-icons/tb';
-import { FaGlobe, FaEnvelope, FaNewspaper, FaUsers, FaUserTie, FaUserGraduate, FaIdCard, FaLock, FaInfoCircle, FaUserPlus, FaCog, FaSignInAlt, FaHistory, FaImages, FaMoneyBillWave, FaCertificate, FaAward, FaWallet, FaQrcode, FaHandHoldingHeart, FaLightbulb, FaBookOpen } from 'react-icons/fa';
+import { FaGlobe, FaEnvelope, FaNewspaper, FaUsers, FaUserTie, FaUserGraduate, FaIdCard, FaLock, FaInfoCircle, FaUserPlus, FaCog, FaSignInAlt, FaHistory, FaImages, FaMoneyBillWave, FaCertificate, FaAward, FaWallet, FaQrcode, FaHandHoldingHeart, FaLightbulb, FaBookOpen, FaUserShield } from 'react-icons/fa';
 
 // Public site navigation (Navbar + Footer)
 export const mainNav = [
@@ -26,59 +26,61 @@ export const legalNav = [
   { label: 'Refund Policy', href: '/legal/refundpolicy' },
 ];
 
-// Admin dashboard sidebar (admins = faculty)
+// Dashboard sidebar. `permission` = what a non-admin role needs to see the item
+// (Dashboard → Roles & Permissions); admins see everything. No permission = always visible.
 export const dashboardNav = [
   {
     title: 'Overview',
     items: [
-      { label: 'Dashboard', href: '/dashboard', icon: TbLayoutDashboard },
-      { label: 'Traffic Analytics', href: '/dashboard/traffic', icon: FaGlobe },
+      { label: 'Dashboard', href: '/dashboard', icon: TbLayoutDashboard, permission: 'dashboard.view' },
+      { label: 'Traffic Analytics', href: '/dashboard/traffic', icon: FaGlobe, permission: 'dashboard.traffic' },
     ],
   },
   {
     title: 'Content',
     items: [
-      { label: 'News & Events', href: '/dashboard/news', icon: FaNewspaper },
-      { label: 'Executives', href: '/dashboard/executives', icon: FaUserTie },
-      { label: 'Alumni', href: '/dashboard/alumni', icon: FaUserGraduate },
-      { label: 'Gallery', href: '/dashboard/gallery', icon: FaImages },
-      { label: 'About Page', href: '/dashboard/about', icon: FaInfoCircle },
-      { label: 'Constitution', href: '/dashboard/constitution', icon: FaBookOpen },
-      { label: 'Project Showcase', href: '/dashboard/projects', icon: FaLightbulb },
+      { label: 'News & Events', href: '/dashboard/news', icon: FaNewspaper, permission: 'news.view' },
+      { label: 'Executives', href: '/dashboard/executives', icon: FaUserTie, permission: 'executives.view' },
+      { label: 'Alumni', href: '/dashboard/alumni', icon: FaUserGraduate, permission: 'alumni.view' },
+      { label: 'Gallery', href: '/dashboard/gallery', icon: FaImages, permission: 'gallery.view' },
+      { label: 'About Page', href: '/dashboard/about', icon: FaInfoCircle, permission: 'about.view' },
+      { label: 'Constitution', href: '/dashboard/constitution', icon: FaBookOpen, permission: 'constitution.view' },
+      { label: 'Project Showcase', href: '/dashboard/projects', icon: FaLightbulb, permission: 'projects.view' },
     ],
   },
   {
     title: 'Certificates',
     items: [
-      { label: 'Executive Certificates', href: '/dashboard/certificates', icon: FaCertificate },
-      { label: 'Event Certificates', href: '/dashboard/event-certificates', icon: FaAward },
+      { label: 'Executive Certificates', href: '/dashboard/certificates', icon: FaCertificate, permission: 'certificates.view' },
+      { label: 'Event Certificates', href: '/dashboard/event-certificates', icon: FaAward, permission: 'eventCertificates.view' },
       { label: 'Verify Page', href: '/certificates', icon: FaQrcode, external: true }, // public page
     ],
   },
   {
     title: 'People',
     items: [
-      { label: 'Membership', href: '/dashboard/membership', icon: FaUserPlus },
-      { label: 'Payments', href: '/dashboard/payments', icon: FaMoneyBillWave },
-      { label: 'Payment Methods', href: '/dashboard/payment-methods', icon: FaWallet },
-      { label: 'Users', href: '/dashboard/users', icon: FaUsers },
+      { label: 'Membership', href: '/dashboard/membership', icon: FaUserPlus, permission: 'membership.view' },
+      { label: 'Payments', href: '/dashboard/payments', icon: FaMoneyBillWave, permission: 'payments.view' },
+      { label: 'Payment Methods', href: '/dashboard/payment-methods', icon: FaWallet, permission: 'paymentMethods.view' },
+      { label: 'Users', href: '/dashboard/users', icon: FaUsers, permission: 'users.view' },
     ],
   },
   {
     title: 'Security',
     items: [
-      { label: 'Login History', href: '/dashboard/login-history', icon: FaSignInAlt },
-      { label: 'User Activity', href: '/dashboard/activity', icon: FaHistory },
+      { label: 'Login History', href: '/dashboard/login-history', icon: FaSignInAlt, permission: 'logs.view' },
+      { label: 'User Activity', href: '/dashboard/activity', icon: FaHistory, permission: 'logs.view' },
     ],
   },
   {
     title: 'Inbox',
-    items: [{ label: 'Contact Messages', href: '/dashboard/contact-messages', icon: FaEnvelope }],
+    items: [{ label: 'Contact Messages', href: '/dashboard/contact-messages', icon: FaEnvelope, permission: 'messages.view' }],
   },
   {
     title: 'System',
     items: [
-      { label: 'Settings', href: '/dashboard/settings', icon: FaCog },
+      { label: 'Settings', href: '/dashboard/settings', icon: FaCog, permission: ['settings.view', 'imageStorage.view', 'drive.view', 'email.view'] },
+      { label: 'Roles & Permissions', href: '/dashboard/roles', icon: FaUserShield, permission: 'roles.view' },
       { label: 'My Profile', href: '/dashboard/profile', icon: FaIdCard },
     ],
   },

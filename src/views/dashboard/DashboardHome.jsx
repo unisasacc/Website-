@@ -11,15 +11,16 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 
 const QUICK_LINKS = [
-  { href: '/dashboard/membership', label: 'Review membership applications', icon: FaUserPlus },
-  { href: '/dashboard/news/new', label: 'Write a news post or event', icon: FaNewspaper },
-  { href: '/dashboard/executives', label: 'Update the executive committee', icon: FaUserTie },
-  { href: '/dashboard/alumni', label: 'Approve alumni profiles', icon: FaUserGraduate },
-  { href: '/dashboard/users', label: 'Add a faculty member or student', icon: FaUsers },
+  { href: '/dashboard/membership', label: 'Review membership applications', icon: FaUserPlus, permission: 'membership.view' },
+  { href: '/dashboard/news/new', label: 'Write a news post or event', icon: FaNewspaper, permission: 'news.create' },
+  { href: '/dashboard/executives', label: 'Update the executive committee', icon: FaUserTie, permission: 'executives.view' },
+  { href: '/dashboard/alumni', label: 'Approve alumni profiles', icon: FaUserGraduate, permission: 'alumni.view' },
+  { href: '/dashboard/users', label: 'Add a faculty member or student', icon: FaUsers, permission: 'users.view' },
+  { href: '/dashboard/roles', label: 'Roles & Permissions', icon: FaUserShield, permission: 'roles.view' },
 ];
 
 export default function DashboardHome() {
-  const { user } = useAuth();
+  const { user, can } = useAuth();
   const stats = useApi('/stats', { select: (res) => res.data });
   const visitors = useApi('/visitor/stats', { select: (res) => res.stats });
   const s = stats.data;
@@ -41,7 +42,8 @@ export default function DashboardHome() {
       </StatGrid>
 
       <StatGrid>
-        <StatCard href="/dashboard/users?role=admin" label="Admins (faculty)" value={s?.users.admin} icon={FaUserShield} tone="red" loading={stats.loading} />
+        <StatCard href="/dashboard/users?role=admin" label="Admins" value={s?.users.admin} icon={FaUserShield} tone="red" loading={stats.loading} />
+        <StatCard href="/dashboard/users?role=faculty" label="Faculty" value={s?.users.faculty} icon={FaUserTie} tone="violet" loading={stats.loading} />
         <StatCard href="/dashboard/users?role=student" label="Students" value={s?.users.student} icon={FaUsers} loading={stats.loading} />
         <StatCard href="/dashboard/users?role=alumni" label="Alumni accounts" value={s?.users.alumni} icon={FaUserGraduate} tone="amber" loading={stats.loading} />
         <StatCard href="/dashboard/contact-messages" label="Unread messages" value={s?.unreadMessages} icon={FaEnvelope} tone="gray" loading={stats.loading} />
@@ -50,7 +52,7 @@ export default function DashboardHome() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Quick actions">
           <ul className="divide-y divide-line/5">
-            {QUICK_LINKS.map(({ href, label, icon: Icon }) => (
+            {QUICK_LINKS.filter((l) => can(l.permission)).map(({ href, label, icon: Icon }) => (
               <li key={href}>
                 <Link href={href} className="flex items-center gap-3 py-3 text-sm font-medium text-body hover:text-primary-600 dark:hover:text-primary-400">
                   <Icon className="text-faint" /> {label}

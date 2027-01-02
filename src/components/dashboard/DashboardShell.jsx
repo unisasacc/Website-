@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { dashboardNav } from '@/config/navigation';
 import { HiMenuAlt2 } from 'react-icons/hi';
 import useAuth from '@/hooks/useAuth';
 import Skeleton from '@/components/ui/Skeleton';
@@ -9,18 +11,26 @@ import Logo from '@/components/layout/Logo';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import Sidebar from './Sidebar';
 
+// Which permission each dashboard page needs (longest matching prefix wins).
+// /dashboard/profile has none — every dashboard user can edit their own profile.
+const PAGE_PERMISSIONS = dashboardNav
+  .flatMap((g) => g.items)
+  .filter((i) => i.permission && i.href.startsWith('/dashboard'))
+  .sort((a, b) => b.href.length - a.href.length);
+
 export default function DashboardShell({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, loading } = useAuth();
+  const { user, loading, can, canAccessDashboard } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
-  // The proxy already blocks non-admins; this covers a session that expired while the page was open.
+  // Covers a session that expired while the page was open, and roles with no dashboard access.
   useEffect(() => {
     if (!loading && !user) router.replace('/login');
-    else if (!loading && user.role !== 'admin') router.replace('/account');
-  }, [loading, user, router]);
+    else if (!loading && user && !canAccessDashboard) router.replace('/account');
+  }, [loading, user, canAccessDashboard, router]);
 
-  if (loading || !user || user.role !== 'admin') {
+  if (loading || !user || !canAccessDashboard) {
     return (
       <div className="min-h-screen bg-canvas">
         <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-line/10 bg-surface p-5 lg:block" aria-hidden>
@@ -56,7 +66,28 @@ export default function DashboardShell({ children }) {
             </button>
           </div>
         </div>
-        <main className="mx-auto max-w-[1600px] p-4 md:p-8">{children}</main>
+        <main className="mx-auto max-w-[1600px] p-4 md:p-8">
+          {(() => {
+            const page = PAGE_PERMISSIONS.find((i) => (i.href === '/dashboard' ? pathname === i.href : pathname.startsWith(i.href)));
+            const allowed = !page || (Array.isArray(page.permission) ? page.permission.some((x) => can(x)) : can(page.permission));
+            if (allowed) return children;
+            const first = PAGE_PERMISSIONS.find((i) => (Array.isArray(i.permission) ? i.permission.some((x) => can(x)) : can(i.permission)));
+            return (
+              <div className="mx-auto mt-16 max-w-md rounded-2xl border border-line/10 bg-surface p-8 text-center">
+                <h1 className="text-xl font-semibold">No access to this section</h1>
+                <p className="mt-2 text-sm text-subtle">
+                  Your role ({user.role}) does not have permission to open {page.label}. Ask an admin to grant it in
+                  Dashboard → Roles &amp; Permissions.
+                </p>
+                {first && (
+                  <Link href={first.href} className="mt-5 inline-block rounded-lg bg-primary-600 px-4 py-2 text-sm font-medium text-white">
+                    Go to {first.label}
+                  </Link>
+                )}
+              </div>
+            );
+          })()}
+        </main>
       </div>
     </div>
   );

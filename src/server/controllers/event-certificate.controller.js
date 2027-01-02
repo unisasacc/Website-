@@ -64,7 +64,7 @@ export async function removeCertificate({ params }) {
 
 // Admins, or anyone with the code when the event allows downloads (checked in the service)
 export async function pdf({ req, params, query, session }) {
-  if (session?.role !== 'admin' && isRateLimited(`event-pdf:${getClientIp(req)}`, { limit: 30, windowMs: 10 * 60 * 1000 })) {
+  if (!session?.can?.('eventCertificates.view') && isRateLimited(`event-pdf:${getClientIp(req)}`, { limit: 30, windowMs: 10 * 60 * 1000 })) {
     throw new HttpError(429, 'Too many downloads — please try again in a few minutes.');
   }
   return pdfResponse(await events.renderEventPdf(params.code, session), query.get('download'));

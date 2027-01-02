@@ -20,7 +20,7 @@ import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { formatStudentId } from '@/lib/student-id';
 
-const ROLE_COLORS = { admin: 'red', student: 'blue', alumni: 'amber' };
+const ROLE_COLORS = { admin: 'red', faculty: 'violet', student: 'blue', alumni: 'amber' };
 const ROLE_OPTIONS = Object.entries(ROLE_LABELS).map(([value, label]) => ({ value, label }));
 const STATUS_OPTIONS = [{ value: 'active', label: 'Active' }, { value: 'pending', label: 'Waiting for approval' }, { value: 'suspended', label: 'Suspended' }];
 const STATUS_COLORS = { active: 'green', pending: 'amber', suspended: 'gray' };
@@ -28,7 +28,7 @@ const STATUS_COLORS = { active: 'green', pending: 'amber', suspended: 'gray' };
 const fields = (isNew) => [
   { name: 'name', label: 'Full name', required: true },
   { name: 'email', label: 'Email', type: 'email', required: true },
-  { name: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS, help: 'Teachers & faculty = Admin' },
+  { name: 'role', label: 'Role', type: 'select', options: ROLE_OPTIONS, help: 'Admin = full access. Faculty = limited by Roles & Permissions.' },
   { name: 'status', label: 'Status', type: 'select', options: STATUS_OPTIONS },
   { name: 'phone', label: 'Phone' },
   {
@@ -151,7 +151,7 @@ export default function UsersManager() {
     <>
       <PageTitle
         title="Users"
-        description="Everyone who can sign in. Teachers and faculty are admins."
+        description="Everyone who can sign in. Admins have full access; faculty access is set in Roles & Permissions."
         actions={
           <>
             <Button variant="secondary" href="/dashboard/settings"><FaCog /> Settings</Button>
@@ -162,7 +162,8 @@ export default function UsersManager() {
 
       <StatGrid>
         <StatCard label="All users" value={users.length} icon={FaUsers} tone="gray" loading={loading} />
-        <StatCard label="Admins (faculty)" value={count('admin')} icon={FaUserShield} tone="red" loading={loading} />
+        <StatCard label="Admins" value={count('admin')} icon={FaUserShield} tone="red" loading={loading} />
+        <StatCard label="Faculty" value={count('faculty')} icon={FaUserTie} tone="violet" loading={loading} />
         <StatCard label="Students" value={count('student')} icon={FaUserGraduate} loading={loading} />
         <StatCard label="Alumni" value={count('alumni')} icon={FaUserTie} tone="amber" loading={loading} />
       </StatGrid>

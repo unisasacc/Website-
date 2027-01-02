@@ -3,5 +3,5 @@ import * as events from '@/server/controllers/event-certificate.controller';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = route(events.list, { roles: ['admin'] });
-export const POST = route(events.create, { roles: ['admin'] });
+export const GET = route(events.list, { permission: 'eventCertificates.view' });
+export const POST = route(events.create, { permission: 'eventCertificates.create' });

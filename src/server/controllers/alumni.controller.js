@@ -6,7 +6,7 @@ import * as alumni from '@/server/services/alumni.service';
 
 // Public: approved directory entries. Admin ?all=1: every entry (filters: approved=yes|no, search).
 export async function list({ query, session }) {
-  if (query.get('all') && session?.role === 'admin') {
+  if (query.get('all') && session?.can?.('alumni.view')) {
     return ok(await alumni.listAlumni({ approved: query.get('approved'), search: query.get('search') }));
   }
   return ok(await alumni.getApprovedAlumni());

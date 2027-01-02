@@ -197,7 +197,7 @@ export async function sendMembershipAdminNotice(app) {
 
 // ---------- accounts (alumni / faculty sign-up, approved by an admin) ----------
 
-const ACCOUNT_KIND = { alumni: 'alumni', admin: 'faculty', student: 'member' };
+const ACCOUNT_KIND = { alumni: 'alumni', admin: 'admin', faculty: 'faculty', student: 'member' };
 
 function accountRows(user, profile = {}) {
   return [
@@ -277,8 +277,10 @@ export async function sendAccountAdminNotice(user, profile) {
     subject: `New ${ACCOUNT_KIND[user.role]} account to approve: ${user.name}`,
     html: layout({
       heading: `New ${ACCOUNT_KIND[user.role]} account waiting for approval`,
-      intro: user.role === 'admin'
-        ? '<b>Faculty accounts get full dashboard access</b> once approved — please confirm this person is a faculty member first.'
+      intro: user.role === 'faculty'
+        ? '<b>Faculty accounts get dashboard access</b> (limited by Roles &amp; Permissions) once approved — please confirm this person is a faculty member first.'
+        : user.role === 'admin'
+          ? '<b>Admin accounts get full dashboard access</b> once approved — please confirm this person should be an admin first.'
         : 'Someone signed up on the website. They cannot sign in until an admin approves the account.',
       body: table(accountRows(user, profile)),
       button: { label: 'Review in the dashboard', href: `${site()}/dashboard/users?status=pending` },

@@ -3,7 +3,8 @@
 // Types: text | email | longtext | url | image (photo: link or upload) | number | list (comma separated) | lines (one per line) | boolean | shift
 //        | experience / education (repeatable rows) | links (social links group) | heading (form section title only)
 export const ROLE_LABELS = {
-  admin: 'Admin (Faculty)',
+  admin: 'Admin',
+  faculty: 'Faculty',
   student: 'Student',
   alumni: 'Alumni',
 };
@@ -23,6 +24,7 @@ export const PROFILE_CONFIG = {
       { name: 'links', label: 'Links', type: 'links' },
     ],
   },
+  // Admin and faculty share the same profile fields (see the faculty alias below)
   admin: {
     title: 'Faculty Profile',
     fields: [
@@ -71,6 +73,8 @@ export const PROFILE_CONFIG = {
     ],
   },
 };
+
+PROFILE_CONFIG.faculty = PROFILE_CONFIG.admin;
 
 // Columns for the repeatable rows (ListEditor) used by profile and admin forms
 export const EXPERIENCE_COLUMNS = [

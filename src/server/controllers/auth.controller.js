@@ -2,6 +2,7 @@ import { HttpError, created, ok, readJson } from '@/server/http';
 import * as users from '@/server/services/user.service';
 import { createSessionToken, clearSessionCookie, setSessionCookie } from '@/lib/session';
 import { homeForRole } from '@/lib/auth-guard';
+import { permissionsForRole } from '@/server/services/permissions.service';
 import { getClientIp } from '@/lib/visitor';
 import { isRateLimited } from '@/lib/rate-limit';
 import { NextResponse, after } from 'next/server';
@@ -22,11 +23,16 @@ const SIGNUP_TYPES = {
     required: [['studentId', 'Student ID'], ['department', 'Department'], ['degree', 'Degree'], ['batch', 'Batch'], ['shift', 'Shift'], ['graduationYear', 'Graduation year']],
     fields: ['studentId', 'department', 'degree', 'batch', 'shift', 'graduationYear'],
   },
-  faculty: { role: 'admin', required: [['designation', 'Designation'], ['department', 'Department']], fields: ['designation', 'department'] },
+  faculty: { role: 'faculty', required: [['designation', 'Designation'], ['department', 'Department']], fields: ['designation', 'department'] },
 };
 
-function sessionResponse(user, status = 200, message) {
-  const body = { success: true, ...(message && { message }), data: { user: users.toPublicUser(user), redirectTo: homeForRole(user.role) } };
+async function sessionResponse(user, status = 200, message) {
+  const permissions = await permissionsForRole(user.role);
+  const body = {
+    success: true,
+    ...(message && { message }),
+    data: { user: { ...users.toPublicUser(user), permissions }, redirectTo: homeForRole(user.role, permissions) },
+  };
   const response = NextResponse.json(body, { status });
   setSessionCookie(response, createSessionToken(user));
   return response;
@@ -110,7 +116,8 @@ export async function currentSession({ session }) {
   if (!user || user.status !== 'active') return ok(null);
   const profile = await users.getProfile(user).catch(() => null);
   const { _id, name, email, role } = users.toPublicUser(user);
-  return ok({ _id, name, email, role, photo: profile?.photo || '', home: homeForRole(role) });
+  const permissions = session.permissions || (await permissionsForRole(role));
+  return ok({ _id, name, email, role, permissions, photo: profile?.photo || '', home: homeForRole(role, permissions) });
 }
 
 export async function me({ session }) {
@@ -121,7 +128,8 @@ export async function me({ session }) {
     return response;
   }
   const profile = await users.getProfile(user);
-  return ok({ user: users.toPublicUser(user), profile });
+  const permissions = session.permissions || (await permissionsForRole(user.role));
+  return ok({ user: { ...users.toPublicUser(user), permissions }, profile });
 }
 
 export async function logout() {

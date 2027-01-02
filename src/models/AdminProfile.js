@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import { LinksSchema } from './shared.js';
 
-// One per user with role 'admin' — teachers and faculty members
+// One per user with role 'admin' or 'faculty' — teachers and faculty members
 const AdminProfileSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: true },

@@ -9,7 +9,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 - **Responsive:** phones (< md) get stacked cards instead of tables (`DataTable`), bottom-sheet dialogs (`Modal`), a full-screen menu (`Navbar`); wide screens widen containers (`2xl:max-w-screen-2xl`) and scale type up from 1920px
 - **Hosting:** cPanel (Setup Node.js App / Passenger, startup file `server.js`) — step-by-step in [DEPLOY_CPANEL.md](DEPLOY_CPANEL.md)
 - `npm run dev` · `npm run build` (= [scripts/build.js](scripts/build.js): `next build`; on servers with a memory cap (CloudLinux) a gentle webpack build, WebAssembly fallbacks only if native binaries can't load) · `npm run build:webpack` · `npm run lint` · `npm run pack:cpanel` (upload package) · `npm start` (= `node server.js`; refuses to start without a build) · `npm run build:low-memory` · `npm run seed` (demo accounts + starter content, safe to re-run; `-- --force` overwrites) · `npm run create-admin -- <email> <password> [name]`
-- **Roles:** `admin` = teachers/faculty (dashboard, AdminProfile) · `student` (StudentProfile) · `alumni` (AlumniProfile, listed in the directory once approved)
+- **Roles:** `admin` = full access always · `faculty` = teachers, dashboard limited by **Dashboard → Roles & Permissions** (matrix in MongoDB `Setting` key `rolePermissions`; catalog/defaults in `src/config/permissions.js`, service `src/server/services/permissions.service.js`, UI `RolesManager.jsx`, API `/api/roles/permissions`) · `student` (StudentProfile) · `alumni` (AlumniProfile, listed in the directory once approved). Admin+faculty share AdminProfile. Faculty sign-ups (`/register?type=faculty`) now get role `faculty` (pending approval); existing admins unchanged. API routes declare `{ permission: 'news.create' }` in `route()` — permissions resolve fresh from the role per request, so matrix changes apply without re-login; sidebar/pages hide sections without the view permission.
 - **Backend layers:** `app/api/**/route.js` (thin) → `src/server/controllers/` (HTTP) → `src/server/services/` (DB logic + input cleaning) → `src/models/` (Mongoose). Public pages call services directly.
 
 ## Where do I go to…
@@ -52,7 +52,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | CSV / Excel / PDF downloads | [src/lib/export.js](src/lib/export.js) + `ExportButtons` (club members, applications, payments) |
 | Featured alumni slideshow | Dashboard → Alumni → ★ (`spotlight`), shown by [src/components/alumni/FeaturedAlumni.jsx](src/components/alumni/FeaturedAlumni.jsx) on `/alumni` (6 max; 3 cards per view on desktop, 2 on tablets, 1 on phones; moves one card every 4 s, swipe / arrows / dots) |
 | Membership applications / registration open-closed, fee | Dashboard → **Membership** (`/dashboard/membership`); form options in [src/config/membership.js](src/config/membership.js); logic in [src/server/services/membership.service.js](src/server/services/membership.service.js) |
-| Manage users & roles | Dashboard → **Users** (`/dashboard/users`) → [src/server/services/user.service.js](src/server/services/user.service.js) |
+| Manage users & roles | Dashboard → **Users** (`/dashboard/users`) → [src/server/services/user.service.js](src/server/services/user.service.js); what each role may do → Dashboard → **Roles & Permissions** (`/dashboard/roles`) |
 | Change profile fields for a role | [src/config/profiles.js](src/config/profiles.js) (drives both the API allowlist and the profile form) + the role's model in `src/models/` |
 | Starter content / demo accounts | [scripts/seed.js](scripts/seed.js) reading [src/data/seed/](src/data/seed/); account emails & passwords from `SEED_*` in `.env` |
 | Home page layout / sections | [src/components/home/](src/components/home/) |
@@ -61,7 +61,7 @@ University of South Asia Computer Club site. Next.js 16 (App Router, Turbopack) 
 | Protect routes / CORS / login redirect | [proxy.js](proxy.js) (Next 16's replacement for middleware): `/dashboard` admins only, `/account` any signed-in user |
 | Add a public page | `app/<route>/page.jsx` + link in `mainNav` + entry in [app/sitemap.js](app/sitemap.js) |
 | Add a dashboard page | `app/dashboard/<route>/page.jsx` → view in `src/views/dashboard/` + link in `dashboardNav` |
-| Add an API endpoint | `app/api/<name>/route.js` exporting `route(controller.fn, { roles: ['admin'] })` from [src/server/http.js](src/server/http.js); logic in a controller + service |
+| Add an API endpoint | `app/api/<name>/route.js` exporting `route(controller.fn, { permission: 'module.action' })` from [src/server/http.js](src/server/http.js) (add the key to `src/config/permissions.js`); logic in a controller + service |
 | Add a database collection | `src/models/<Name>.js` (use the `mongoose.models.X \|\| mongoose.model(...)` pattern) |
 | Contact form behaviour | [src/components/forms/ContactForm.jsx](src/components/forms/ContactForm.jsx) → [app/api/contact/route.js](app/api/contact/route.js) |
 | Email (SMTP host/port/user/pass/from, which emails are sent) | Dashboard → **Settings → Email**; stored in `Setting` key `email` (password AES-encrypted via [src/lib/secret-box.js](src/lib/secret-box.js)); templates + senders in [src/server/services/mail.service.js](src/server/services/mail.service.js) — join received/approved/rejected, contact auto-reply, club-inbox notices |
@@ -144,7 +144,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 | `/account/certificates` | `app/account/certificates/page.jsx` | own executive committee certificates (View / Download PDF / verify page) — alumni only (students are redirected to `/account`) |
 | `/account/alumni` | `app/account/alumni/page.jsx` | redirects to `/account` (the student "Become Alumni" request was removed) |
 
-### Admin dashboard (role `admin`)
+### Dashboard (admin = full access; faculty/others = granted permissions)
 | Route | File | View |
 | --- | --- | --- |
 | `/dashboard/*` layout | `app/dashboard/layout.jsx` | `DashboardShell` (noindex, admins only) |
@@ -173,7 +173,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 | --- | --- | --- | --- |
 | `/api/auth/captcha` | GET | public | `{ question, token }` math captcha for /login (one use, 10 min) |
 | `/api/auth/sign-in` | POST | public | Needs `captchaToken` + `captchaAnswer`; rate-limited per IP; any role; pending accounts get "Your club membership / alumni membership / faculty account is not approved yet…" (after the password check; shown as an amber notice on /login), suspended blocked; sets `token` cookie; returns `redirectTo` |
-| `/api/auth/register` | POST | public | `{ type: alumni\|faculty, name, email, phone, password, profile }` → `pending` account (role comes from `type` only; faculty → admin), emails the user + club inbox, no session (off when `ALLOW_REGISTRATION=false`); rate-limited |
+| `/api/auth/register` | POST | public | `{ type: alumni\|faculty, name, email, phone, password, profile }` → `pending` account (role comes from `type` only; faculty → faculty), emails the user + club inbox, no session (off when `ALLOW_REGISTRATION=false`); rate-limited |
 | `/api/auth/me` | GET | signed in | Current user + role profile (from DB) |
 | `/api/auth/session` | GET | public | `{ name, email, role, photo, home }` or `null` (Navbar avatar; never 401) |
 | `/api/auth/logout` | POST | any | Clears cookie |
@@ -322,7 +322,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 ### `src/server/` — backend (server-only)
 | File | Purpose |
 | --- | --- |
-| `http.js` | `route(handler, { roles?, auth? })` wrapper (session → status & role re-read from the DB on every request, so pending / suspended / demoted accounts lose access immediately; role check, `connectDB`, error → JSON), `ok`, `created`, `fail`, `readJson`, `HttpError` |
+| `http.js` | `route(handler, { permission?, roles?, auth? })` wrapper (session → status & role re-read from the DB on every request, permissions resolved fresh from the role; permission check, `connectDB`, error → JSON), `ok`, `created`, `fail`, `readJson`, `HttpError` |
 | `validate.js` | `clean(input, fieldTypes)` (links: http(s) / valid email only — `javascript:` and `#` are dropped) (types: text, longtext, url, number, boolean, list, lines, links, shift, experience, education), `str`, `list`, `lines`, `rows`, `links`, `assertId`, `notFound`, `makeSlug`, `toPlain` |
 | `controllers/auth.controller.js` | `signIn`, `register`, `me`, `logout`, `changePassword` |
 | `controllers/profile.controller.js` | `show`, `update` (own profile) |
@@ -382,7 +382,7 @@ Executives, Alumni, News and the home page's committee are read from MongoDB on 
 ### `src/models/` — Mongoose (relative imports use `.js` so `scripts/` can load them in plain Node)
 | Model | Fields |
 | --- | --- |
-| `User` | name, email (unique), password (bcrypt via pre-save hook, `select:false`), role `admin\|student\|alumni`, status `active\|pending\|suspended` (pending = signed up, waiting for an admin), phone, lastLoginAt; `checkPassword()` |
+| `User` | name, email (unique), password (bcrypt via pre-save hook, `select:false`), role `admin\|faculty\|student\|alumni`, status `active\|pending\|suspended` (pending = signed up, waiting for an admin), phone, lastLoginAt; `checkPassword()` |
 | `AdminProfile` | user (unique), designation, department, employeeId, office, photo, bio, expertise[], links |
 | `StudentProfile` | user (unique), studentId, department, batch, semester, section, photo, bio, skills[], links |
 | `AlumniProfile` | user? (unique, sparse), slug (unique, auto from name in a pre-validate hook), name, photo, studentId, department, degree, batch, shift, graduationYear, jobTitle, company, industry, location, country, bio, quote, skills[], achievements[], experience[{title, company, location, start, end, description}], education[{degree, institution, start, end}], links, openToMentor, showEmail, phone, showPhone (email / phone shown only to signed-in members, and only when shared), featured, approved, spotlight (featured-alumni slideshow), hideProfile (the alumnus' own "keep me off the website") |

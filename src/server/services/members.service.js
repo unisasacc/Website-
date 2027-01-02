@@ -14,7 +14,7 @@ import { studentIdSearch } from '@/lib/student-id';
 
 // The viewer's rights: admins see all; students must be approved members themselves
 export async function viewerFor(session) {
-  if (session?.role === 'admin') return { admin: true, gender: '' };
+  if (session?.can?.('membership.view')) return { admin: true, gender: '' };
   if (session?.role !== 'student') throw new HttpError(403, 'The member list is for club members.');
   const own = await MembershipApplication.findOne({ user: session._id, status: 'approved' }).select('gender').lean();
   if (!own) throw new HttpError(403, 'The member list opens once your club membership is approved.');

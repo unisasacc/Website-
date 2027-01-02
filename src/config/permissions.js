@@ -1,0 +1,210 @@
+// Role-based permissions for the dashboard (Dashboard → Roles & Permissions).
+//
+// Roles: admin (full access, always — hardcoded, cannot be reduced), faculty, student, alumni.
+// What faculty / student / alumni may do is stored in MongoDB (Setting key 'rolePermissions',
+// see src/server/services/permissions.service.js) and edited by admins in the dashboard.
+// This catalog is the single list of grantable permissions; the API enforces them server-side
+// (src/server/http.js `permission` option) and the sidebar/pages hide what a role cannot view.
+
+export const PERMISSION_GROUPS = [
+  {
+    key: 'dashboard',
+    label: 'Dashboard',
+    permissions: [
+      { key: 'dashboard.view', label: 'View dashboard home & statistics' },
+      { key: 'dashboard.traffic', label: 'View traffic analytics' },
+    ],
+  },
+  {
+    key: 'news',
+    label: 'News & Events',
+    permissions: [
+      { key: 'news.view', label: 'View posts incl. drafts' },
+      { key: 'news.create', label: 'Create posts' },
+      { key: 'news.edit', label: 'Edit posts' },
+      { key: 'news.publish', label: 'Publish / unpublish posts' },
+      { key: 'news.delete', label: 'Delete posts' },
+    ],
+  },
+  {
+    key: 'executives',
+    label: 'Executives',
+    permissions: [
+      { key: 'executives.view', label: 'View executives & committee' },
+      { key: 'executives.create', label: 'Add executives / positions' },
+      { key: 'executives.edit', label: 'Edit executives / positions' },
+      { key: 'executives.delete', label: 'Delete executives / positions' },
+    ],
+  },
+  {
+    key: 'alumni',
+    label: 'Alumni',
+    permissions: [
+      { key: 'alumni.view', label: 'View alumni incl. pending' },
+      { key: 'alumni.create', label: 'Add alumni' },
+      { key: 'alumni.edit', label: 'Edit alumni' },
+      { key: 'alumni.approve', label: 'Approve / reject alumni & requests' },
+      { key: 'alumni.delete', label: 'Delete alumni' },
+    ],
+  },
+  {
+    key: 'gallery',
+    label: 'Gallery',
+    permissions: [
+      { key: 'gallery.view', label: 'View gallery manager' },
+      { key: 'gallery.upload', label: 'Upload / import photos' },
+      { key: 'gallery.edit', label: 'Edit / reorder / replace photos' },
+      { key: 'gallery.delete', label: 'Delete photos' },
+    ],
+  },
+  {
+    key: 'pages',
+    label: 'Website Pages',
+    permissions: [
+      { key: 'about.view', label: 'View About page editor' },
+      { key: 'about.edit', label: 'Edit About page' },
+      { key: 'constitution.view', label: 'View Constitution manager' },
+      { key: 'constitution.edit', label: 'Edit constitution / upload PDFs' },
+      { key: 'projects.view', label: 'View Project Showcase editor' },
+      { key: 'projects.edit', label: 'Edit Project Showcase' },
+    ],
+  },
+  {
+    key: 'certificates',
+    label: 'Certificates',
+    permissions: [
+      { key: 'certificates.view', label: 'View executive certificates' },
+      { key: 'certificates.issue', label: 'Issue certificates & manage signers' },
+      { key: 'certificates.edit', label: 'Edit certificates & wording' },
+      { key: 'certificates.delete', label: 'Delete certificates' },
+      { key: 'eventCertificates.view', label: 'View event certificates' },
+      { key: 'eventCertificates.create', label: 'Create event certificate events' },
+      { key: 'eventCertificates.edit', label: 'Edit event certificates & recipients' },
+      { key: 'eventCertificates.delete', label: 'Delete event certificates' },
+    ],
+  },
+  {
+    key: 'membership',
+    label: 'Membership',
+    permissions: [
+      { key: 'membership.view', label: 'View membership applications & members' },
+      { key: 'membership.review', label: 'Approve / reject / convert applications' },
+      { key: 'membership.delete', label: 'Delete applications' },
+    ],
+  },
+  {
+    key: 'payments',
+    label: 'Payments & Donations',
+    permissions: [
+      { key: 'payments.view', label: 'View payments & donations' },
+      { key: 'payments.create', label: 'Add payments' },
+      { key: 'payments.edit', label: 'Review / remind payments' },
+      { key: 'payments.delete', label: 'Delete payments' },
+      { key: 'paymentMethods.view', label: 'View payment methods' },
+      { key: 'paymentMethods.edit', label: 'Edit payment methods' },
+    ],
+  },
+  {
+    key: 'users',
+    label: 'Users',
+    permissions: [
+      { key: 'users.view', label: 'View users' },
+      { key: 'users.create', label: 'Create users' },
+      { key: 'users.edit', label: 'Edit users / approve accounts' },
+      { key: 'users.roles', label: 'Change user roles' },
+      { key: 'users.delete', label: 'Delete users' },
+    ],
+  },
+  {
+    key: 'messages',
+    label: 'Contact Messages',
+    permissions: [
+      { key: 'messages.view', label: 'View contact messages' },
+      { key: 'messages.edit', label: 'Mark messages read / replied' },
+      { key: 'messages.delete', label: 'Delete messages' },
+    ],
+  },
+  {
+    key: 'logs',
+    label: 'Security Logs',
+    permissions: [{ key: 'logs.view', label: 'View login history & user activity' }],
+  },
+  {
+    key: 'media',
+    label: 'Media Uploads',
+    permissions: [{ key: 'media.upload', label: 'Upload images & videos (editor, covers, photos)' }],
+  },
+  {
+    key: 'settings',
+    label: 'Settings',
+    permissions: [
+      { key: 'settings.view', label: 'View settings page' },
+      { key: 'settings.edit', label: 'Edit general settings (site, contact, membership)' },
+      { key: 'imageStorage.view', label: 'View image storage settings' },
+      { key: 'imageStorage.edit', label: 'Change image storage / Cloudinary account' },
+      { key: 'imageStorage.migrate', label: 'Run old-image migration' },
+      { key: 'drive.view', label: 'View Google Drive status' },
+      { key: 'drive.edit', label: 'Connect / disconnect Google Drive, save credentials' },
+      { key: 'email.view', label: 'View email (SMTP) settings' },
+      { key: 'email.edit', label: 'Edit email settings / send test email' },
+    ],
+  },
+  {
+    key: 'roles',
+    label: 'Roles & Permissions',
+    permissions: [
+      { key: 'roles.view', label: 'View roles & permissions' },
+      { key: 'roles.edit', label: 'Change role permissions' },
+    ],
+  },
+];
+
+export const ALL_PERMISSIONS = PERMISSION_GROUPS.flatMap((g) => g.permissions.map((p) => p.key));
+export const PERMISSION_SET = new Set(ALL_PERMISSIONS);
+
+// Roles an admin can configure in the matrix (admin always has everything).
+export const CONFIGURABLE_ROLES = ['faculty', 'student', 'alumni'];
+
+// Used until an admin saves a matrix. Faculty = content-focused; students/alumni keep
+// exactly what they had before (no dashboard access).
+export const DEFAULT_ROLE_PERMISSIONS = {
+  faculty: [
+    'dashboard.view',
+    'news.view', 'news.create', 'news.edit', 'news.publish',
+    'executives.view',
+    'alumni.view',
+    'gallery.view', 'gallery.upload', 'gallery.edit',
+    'about.view',
+    'constitution.view',
+    'projects.view',
+    'certificates.view',
+    'eventCertificates.view',
+    'membership.view',
+    'messages.view',
+    'media.upload',
+  ],
+  student: [],
+  alumni: [],
+};
+
+// user/session = { role, permissions } — admin can do everything, always.
+export function can(user, permission) {
+  if (!user || !permission) return false;
+  if (user.role === 'admin') return true;
+  return Array.isArray(user.permissions) && user.permissions.includes(permission);
+}
+
+export function canAny(user, permissions) {
+  return (permissions || []).some((p) => can(user, p));
+}
+
+// Dashboard access = admin, or any granted permission at all.
+export function canAccessDashboard(user) {
+  return Boolean(user) && (user.role === 'admin' || (Array.isArray(user.permissions) && user.permissions.length > 0));
+}
+
+// Keep only known permission keys, de-duplicated, in catalog order.
+export function sanitizePermissions(list) {
+  const set = new Set(Array.isArray(list) ? list.filter((k) => PERMISSION_SET.has(k)) : []);
+  return ALL_PERMISSIONS.filter((k) => set.has(k));
+}

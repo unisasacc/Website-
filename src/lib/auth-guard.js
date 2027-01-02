@@ -24,7 +24,8 @@ export function requireRole(req, roles) {
   return session && roles.includes(session.role) ? session : null;
 }
 
-// Admins (teachers / faculty) only
+// Admins only (full access). Dashboard features use permission checks instead — see
+// src/config/permissions.js and the `permission` option in src/server/http.js.
 export function requireAdmin(req) {
   return requireRole(req, ['admin']);
 }
@@ -35,9 +36,10 @@ export async function getServerSession() {
   return verifySessionToken(store.get(SESSION_COOKIE)?.value);
 }
 
-// Where each role lands after signing in
-export function homeForRole(role) {
-  return role === 'admin' ? '/dashboard' : '/account';
+// Where each role lands after signing in (faculty / anyone with a granted permission → dashboard)
+export function homeForRole(role, permissions) {
+  if (role === 'admin' || role === 'faculty') return '/dashboard';
+  return Array.isArray(permissions) && permissions.length ? '/dashboard' : '/account';
 }
 
 export function unauthorizedResponse() {

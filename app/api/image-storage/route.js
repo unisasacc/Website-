@@ -5,4 +5,4 @@ export const dynamic = 'force-dynamic';
 
 // Image storage (Dashboard → Settings → Image Storage): default destination for image uploads
 export const GET = route(imageStorage.show, { auth: true });
-export const PUT = route(imageStorage.update, { roles: ['admin'] });
+export const PUT = route(imageStorage.update, { permission: 'imageStorage.edit' });

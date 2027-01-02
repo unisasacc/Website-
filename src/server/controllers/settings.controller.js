@@ -3,10 +3,10 @@ import * as settings from '@/server/services/settings.service';
 import { getMailSettingsForAdmin, sendTestEmail } from '@/server/services/mail.service';
 
 // Public: /api/settings/site, /api/settings/about, /api/settings/membership
-// Admin only: /api/settings/email (the password is never returned)
+// email.view permission only: /api/settings/email (the password is never returned)
 export async function show({ params, session }) {
   if (settings.PRIVATE_KEYS.includes(params.key)) {
-    if (session?.role !== 'admin') throw new HttpError(403, 'Admins only.');
+    if (!session?.can?.('email.view')) throw new HttpError(403, 'You do not have permission to view email settings.');
     return ok(await getMailSettingsForAdmin());
   }
   return ok(await settings.getSetting(params.key));

@@ -337,7 +337,7 @@ export async function renderPdf(code, session) {
   await connectDB();
   const cert = await Certificate.findOne({ code: cleanCode(code) }).lean();
   if (!cert) throw notFound('Certificate');
-  if (session?.role !== 'admin') {
+  if (!session?.can?.('certificates.view')) {
     const own = await executiveIdsForUser(session?._id);
     if (!own.some((id) => String(id) === String(cert.executive))) throw new HttpError(403, 'Only the certificate holder can open this certificate.');
   }

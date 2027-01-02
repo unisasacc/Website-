@@ -16,5 +16,5 @@ export const POST = route(
     const saved = await uploadConstitutionPdf(String(form.get('lang') || ''), form.get('file'), { userId: session._id });
     return ok(saved, 'PDF uploaded to Google Drive and the link saved.');
   },
-  { roles: ['admin'] }
+  { permission: 'constitution.edit' }
 );

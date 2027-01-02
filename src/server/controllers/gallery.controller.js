@@ -12,7 +12,7 @@ async function formData(req) {
 
 // Public: visible photos. Admin ?all=1: everything (incl. hidden) + album names.
 export async function list({ query, session }) {
-  if (query.get('all') && session?.role === 'admin') {
+  if (query.get('all') && session?.can?.('gallery.view')) {
     const [photos, albums] = await Promise.all([gallery.listPhotos(), gallery.albumNames()]);
     return ok({ photos, albums });
   }

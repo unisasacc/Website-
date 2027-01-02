@@ -6,6 +6,7 @@ const COLORS = {
   green: 'bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-300',
   amber: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
   red: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
+  violet: 'bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300',
 };
 
 export default function Badge({ color = 'gray', children, className }) {

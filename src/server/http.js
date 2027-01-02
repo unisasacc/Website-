@@ -1,7 +1,9 @@
 // Helpers shared by every API route / controller.
 //   export const GET = route(controller.list);                       // public
-//   export const POST = route(controller.create, { roles: ['admin'] }); // signed-in admins only
+//   export const POST = route(controller.create, { permission: 'news.create' }); // role permission
 //   export const PUT = route(controller.update, { auth: true });       // any signed-in user
+// `permission` may be a key, an array (any of them), or ({ params, query }) => key.
+// Admins always pass; other roles need the permission granted in Dashboard → Roles & Permissions.
 // The handler receives { req, params, query, session } and returns a NextResponse.
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
@@ -9,6 +11,8 @@ import { getSession } from '@/lib/auth-guard';
 import User from '@/models/User';
 import { describeChange, recordActivity } from '@/server/services/audit.service';
 import { clearPublicCache } from '@/lib/public-cache';
+import { can, canAny } from '@/config/permissions';
+import { permissionsForRole } from '@/server/services/permissions.service';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Logged elsewhere (sign-in / register in auth.controller) or not user actions
@@ -61,7 +65,7 @@ function toResponse(error) {
   return fail('Server error.', 500);
 }
 
-export function route(handler, { roles, auth = Boolean(roles) } = {}) {
+export function route(handler, { roles, permission, auth = Boolean(roles || permission) } = {}) {
   return async function routeHandler(req, ctx) {
     try {
       let session = getSession(req);
@@ -76,9 +80,20 @@ export function route(handler, { roles, auth = Boolean(roles) } = {}) {
       if (roles && !roles.includes(session.role)) return fail('You do not have permission to do that.', 403);
       const params = ctx?.params ? await ctx.params : {};
       const query = new URL(req.url).searchParams;
+      // Permissions resolve fresh from the role on every request, so an admin's change in
+      // Dashboard → Roles & Permissions applies without the user signing in again.
+      if (session) {
+        session.permissions = await permissionsForRole(session.role);
+        session.can = (key) => can(session, key);
+      }
+      if (permission) {
+        const needed = typeof permission === 'function' ? permission({ params, query }) : permission;
+        const allowed = Array.isArray(needed) ? canAny(session, needed) : can(session, needed);
+        if (!allowed) return fail('You do not have permission to do that.', 403);
+      }
       const response = await handler({ req, params, query, session });
       // An admin's change may affect what public pages show (sign-ins, forms and donations don't)
-      if (session?.role === 'admin' && MUTATING.has(req.method) && response.status < 400) clearPublicCache();
+      if (session?.permissions?.length && MUTATING.has(req.method) && response.status < 400) clearPublicCache();
       await trackChange(req, session, response);
       return response;
     } catch (error) {

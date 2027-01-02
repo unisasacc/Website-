@@ -13,7 +13,8 @@ import ThemeToggle from '@/components/layout/ThemeToggle';
 export default function Sidebar({ onClose }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { logOut, user } = useAuth();
+  const { logOut, user, can } = useAuth();
+  const visible = (item) => !item.permission || (Array.isArray(item.permission) ? item.permission.some((p) => can(p)) : can(item.permission));
 
   const handleLogout = async () => {
     await logOut().catch(() => {});
@@ -30,7 +31,10 @@ export default function Sidebar({ onClose }) {
       </div>
 
       <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
-        {dashboardNav.map((group) => (
+        {dashboardNav
+          .map((group) => ({ ...group, items: group.items.filter(visible) }))
+          .filter((group) => group.items.length)
+          .map((group) => (
           <div key={group.title}>
             <p className="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-faint">{group.title}</p>
             <ul className="space-y-1">

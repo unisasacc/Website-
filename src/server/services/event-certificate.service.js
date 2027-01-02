@@ -371,7 +371,7 @@ export async function renderEventPdf(code, session) {
   if (!cert) throw notFound('Certificate');
   const event = await CertificateEvent.findById(cert.event).lean();
   if (!event) throw notFound('Event');
-  if (session?.role !== 'admin' && !event.publicPdf && !(await belongsTo(cert, session?._id))) {
+  if (!session?.can?.('eventCertificates.view') && !event.publicPdf && !(await belongsTo(cert, session?._id))) {
     throw new HttpError(403, 'Please ask the club for this certificate.');
   }
   if (cert.revoked) throw new HttpError(410, 'This certificate has been revoked.');

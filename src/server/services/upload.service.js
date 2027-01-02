@@ -23,7 +23,7 @@ import { CPANEL_UNAVAILABLE_MESSAGE, cpanelAvailable, resolveImageProvider } fro
 export { UPLOAD_DIR };
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // before re-encoding
 
-// Folder → longest side after re-encoding. Members (non-admins) may only upload their own profile photo.
+// Folder → longest side after re-encoding. Without media.upload, members may only upload their own profile photo.
 export const UPLOAD_FOLDERS = {
   news: 2000,
   about: 2000,
@@ -91,7 +91,7 @@ export async function saveImage(form, { session }) {
   if (!file || typeof file === 'string' || !file.size) throw new HttpError(400, 'Choose an image to upload.');
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(400, 'The image must be 10 MB or smaller.');
   const folder = UPLOAD_FOLDERS[str(form.get('folder'), 20)] ? str(form.get('folder'), 20) : 'general';
-  if (session.role !== 'admin' && !MEMBER_FOLDERS.includes(folder)) throw new HttpError(403, 'You can only upload your profile photo.');
+  if (!session.can?.('media.upload') && !MEMBER_FOLDERS.includes(folder)) throw new HttpError(403, 'You can only upload your profile photo.');
   return storeImage(Buffer.from(await file.arrayBuffer()), { folder, name: file.name, userId: session._id });
 }
 

@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import VisitorLog from '@/models/VisitorLog';
-import { requireAdmin, unauthorizedResponse } from '@/lib/auth-guard';
+import { route } from '@/server/http';
 
 export const dynamic = 'force-dynamic';
 
-// Admin: full analytics for Dashboard › Traffic Analytics
-export async function GET(req) {
-  if (!requireAdmin(req)) return unauthorizedResponse();
+// Dashboard › Traffic Analytics — dashboard.traffic permission
+async function stats() {
   try {
     await connectDB();
     const now = new Date();
@@ -54,3 +53,5 @@ export async function GET(req) {
     return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
   }
 }
+
+export const GET = route(stats, { permission: 'dashboard.traffic' });

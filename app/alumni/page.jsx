@@ -49,7 +49,7 @@ function HeaderActions({ session }) {
     );
   }
   if (session.role === 'alumni') return <Link href="/account" className={primaryBtn}><FaUserEdit aria-hidden /> Update my alumni profile</Link>;
-  if (session.role === 'admin') return <Link href="/dashboard/alumni" className={secondaryBtn}><FaCog aria-hidden /> Manage alumni</Link>;
+  if (session.role === 'admin' || session.role === 'faculty') return <Link href="/dashboard/alumni" className={secondaryBtn}><FaCog aria-hidden /> Manage alumni</Link>;
   return null;
 }
 

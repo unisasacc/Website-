@@ -11,14 +11,15 @@ import { escapeRegex } from '@/lib/utils';
 import { ensureAlumniSlug } from '@/server/services/alumni.service';
 import { assignMissingIds } from '@/server/services/club-id.service';
 
-const PROFILE_MODELS = { admin: AdminProfile, student: StudentProfile, alumni: AlumniProfile };
+const PROFILE_MODELS = { admin: AdminProfile, faculty: AdminProfile, student: StudentProfile, alumni: AlumniProfile };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Sign-in message for accounts that an admin hasn't approved yet (the login page shows it as a notice)
 const PENDING_MESSAGES = {
   student: 'Your club membership is not approved yet. You can sign in as soon as an admin approves it — we will email you.',
   alumni: 'Your alumni membership is not approved yet. You can sign in as soon as an admin approves it — we will email you.',
-  admin: 'Your faculty account is not approved yet. You can sign in as soon as an admin approves it — we will email you.',
+  admin: 'Your admin account is not approved yet. You can sign in as soon as an admin approves it — we will email you.',
+  faculty: 'Your faculty account is not approved yet. You can sign in as soon as an admin approves it — we will email you.',
 };
 
 export function toPublicUser(user) {
@@ -38,7 +39,7 @@ function cleanAccount(input, { requireAll = false } = {}) {
     data.email = data.email.toLowerCase();
     if (!EMAIL_RE.test(data.email)) throw new HttpError(400, 'Enter a valid email address.');
   }
-  if (data.role !== undefined && !ROLES.includes(data.role)) throw new HttpError(400, 'Role must be admin, student or alumni.');
+  if (data.role !== undefined && !ROLES.includes(data.role)) throw new HttpError(400, `Role must be one of: ${ROLES.join(', ')}.`);
   if (data.status !== undefined && !USER_STATUSES.includes(data.status)) throw new HttpError(400, 'Invalid status.');
   if (requireAll && (!data.name || !data.email)) throw new HttpError(400, 'Name and email are required.');
   return data;
@@ -142,6 +143,14 @@ export async function updateUser(id, input, { actorId } = {}) {
   const data = cleanAccount(input);
   if (String(actorId) === String(id) && ((data.role && data.role !== 'admin') || data.status === 'suspended')) {
     throw new HttpError(400, 'You cannot remove your own admin access.');
+  }
+  // Never leave the site without an active admin (lockout protection)
+  if (data.role && data.role !== 'admin' || data.status === 'suspended') {
+    const target = await User.findById(id).select('role status').lean();
+    if (target?.role === 'admin' && target.status === 'active') {
+      const admins = await User.countDocuments({ role: 'admin', status: 'active' });
+      if (admins <= 1) throw new HttpError(400, 'This is the only active admin — make someone else an admin first.');
+    }
   }
   const user = await User.findById(id).select('+password');
   if (!user) throw notFound('User');

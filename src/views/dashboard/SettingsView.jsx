@@ -280,6 +280,7 @@ function EmailSettings() {
 }
 
 export default function SettingsView() {
+  const { can } = useAuth();
   const site = useSettingForm('site');
   const membership = useSettingForm('membership');
   const zones = useMemo(() => allTimeZones(), []);
@@ -299,10 +300,13 @@ export default function SettingsView() {
       <PageTitle title="Settings" description="Site-wide options for the website and the club." />
 
       <div className="grid gap-6 xl:grid-cols-2">
+        {can('settings.view') && (
         <div className="xl:col-span-2">
           <ContactSettings />
         </div>
+        )}
 
+        {can('settings.view') && (<>
         <Section
           icon={FaClock}
           title="Timezone"
@@ -379,16 +383,22 @@ export default function SettingsView() {
           )}
         </Section>
 
-        <EmailSettings />
+        </>)}
+
+        {can('email.view') && <EmailSettings />}
 
 
+        {can('imageStorage.view') && (
         <div className="xl:col-span-2">
           <ImageStorageSettings />
         </div>
+        )}
 
+        {can('drive.view') && (
         <div className="xl:col-span-2">
           <DriveSettings />
         </div>
+        )}
 
         <Section icon={FaPalette} title="Appearance" description="Light, dark or follow the device. Saved in this browser for each visitor.">
           <ThemeToggle variant="row" />

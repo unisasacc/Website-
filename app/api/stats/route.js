@@ -3,4 +3,4 @@ import * as stats from '@/server/controllers/stats.controller';
 
 export const dynamic = 'force-dynamic';
 
-export const GET = route(stats.overview, { roles: ['admin'] });
+export const GET = route(stats.overview, { permission: 'dashboard.view' });

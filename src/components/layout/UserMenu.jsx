@@ -6,10 +6,10 @@ import { usePathname } from 'next/navigation';
 import { FaChevronDown, FaIdCard, FaLock, FaSignOutAlt, FaThLarge, FaUserCog } from 'react-icons/fa';
 import { cn } from '@/lib/utils';
 
-// Links in the avatar dropdown, by role (admins manage the site, others have an account page)
+// Links in the avatar dropdown, by role (admin/faculty manage the site, others have an account page)
 export function userMenuLinks(user) {
   if (!user) return [];
-  return user.role === 'admin'
+  return user.role === 'admin' || user.role === 'faculty' || user.permissions?.length
     ? [
         { label: 'Dashboard', href: '/dashboard', icon: FaThLarge },
         { label: 'My profile', href: '/dashboard/profile', icon: FaUserCog },

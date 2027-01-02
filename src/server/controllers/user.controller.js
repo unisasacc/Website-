@@ -1,5 +1,5 @@
 // Admin user management
-import { created, ok, readJson } from '@/server/http';
+import { HttpError, created, ok, readJson } from '@/server/http';
 import { after } from 'next/server';
 import * as users from '@/server/services/user.service';
 import * as mail from '@/server/services/mail.service';
@@ -10,8 +10,12 @@ export async function list({ query }) {
 }
 
 // Body: { name, email, password, role, status?, phone?, profile? }
-export async function create({ req }) {
+export async function create({ req, session }) {
   const body = await readJson(req);
+  // Creating an admin/faculty account is a role decision (users.roles permission)
+  if (['admin', 'faculty'].includes(body.role) && !session.can('users.roles')) {
+    throw new HttpError(403, 'You do not have permission to create admin or faculty accounts.');
+  }
   const user = await users.createUser(body, { profile: body.profile });
   return created(users.toPublicUser(user), 'User created.');
 }
@@ -24,6 +28,11 @@ export async function show({ params }) {
 // Body: any of { name, email, role, status, phone, password, profile }
 export async function update({ req, params, session }) {
   const body = await readJson(req);
+  // Changing someone's role needs the users.roles permission, on top of users.edit
+  if (body.role !== undefined && !session.can('users.roles')) {
+    const current = await users.getUserById(params.id);
+    if (body.role !== current.role) throw new HttpError(403, 'You do not have permission to change user roles.');
+  }
   const user = await users.updateUser(params.id, body, { actorId: session._id });
   const profile = body.profile ? await users.updateProfile(user, body.profile) : await users.getProfile(user);
   if (user.activated) after(() => mail.sendAccountApproved(user));

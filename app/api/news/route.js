@@ -4,4 +4,4 @@ import * as news from '@/server/controllers/news.controller';
 export const dynamic = 'force-dynamic';
 
 export const GET = route(news.list);
-export const POST = route(news.create, { roles: ['admin'] });
+export const POST = route(news.create, { permission: 'news.create' });

@@ -1,0 +1,186 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { FaCheck, FaUndo, FaUserShield } from 'react-icons/fa';
+import useApi from '@/hooks/useApi';
+import useAuth from '@/hooks/useAuth';
+import { apiSecure, apiError } from '@/lib/api-client';
+import { ROLE_LABELS } from '@/config/profiles';
+import { cn } from '@/lib/utils';
+import PageTitle from '@/components/dashboard/PageTitle';
+import Card from '@/components/ui/Card';
+import Button from '@/components/ui/Button';
+import Alert from '@/components/ui/Alert';
+import { FormSkeleton } from '@/components/loading/PageSkeletons';
+
+// Dashboard → Roles & Permissions. Admins choose what Faculty / Student / Alumni may do.
+// Admin always has full access and is not shown as a column (it cannot be reduced).
+export default function RolesManager() {
+  const { can } = useAuth();
+  const editable = can('roles.edit');
+  const { data, loading, error } = useApi('/roles/permissions', { select: (res) => res.data });
+  const [draft, setDraft] = useState(null); // { faculty: [keys], student: [], alumni: [] }
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [saveError, setSaveError] = useState('');
+
+  const matrix = draft ?? data?.matrix;
+  const dirty = useMemo(
+    () => Boolean(draft && data && JSON.stringify(draft) !== JSON.stringify(data.matrix)),
+    [draft, data]
+  );
+
+  if (loading || !data || !matrix) {
+    return (
+      <>
+        <PageTitle title="Roles & Permissions" description="Choose what each role can do in the dashboard." />
+        <Alert type="error" className="mb-4">{error}</Alert>
+        <FormSkeleton cards={3} />
+      </>
+    );
+  }
+
+  const toggle = (role, key) => {
+    const current = new Set(matrix[role] || []);
+    if (current.has(key)) current.delete(key);
+    else current.add(key);
+    setDraft({ ...matrix, [role]: [...current] });
+    setNotice('');
+  };
+
+  const toggleGroup = (role, group) => {
+    const keys = group.permissions.map((p) => p.key);
+    const current = new Set(matrix[role] || []);
+    const allOn = keys.every((k) => current.has(k));
+    keys.forEach((k) => (allOn ? current.delete(k) : current.add(k)));
+    setDraft({ ...matrix, [role]: [...current] });
+    setNotice('');
+  };
+
+  const save = async (body, fallbackMessage) => {
+    setSaving(true);
+    setSaveError('');
+    try {
+      const res = await apiSecure.put('/roles/permissions', body);
+      setDraft(res.data.data.matrix);
+      data.matrix = res.data.data.matrix;
+      setNotice(res.data.message || fallbackMessage);
+    } catch (err) {
+      setSaveError(apiError(err, 'Could not save permissions.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <PageTitle
+        title="Roles & Permissions"
+        description="Tick what each role can do. Changes apply right away — nobody needs to sign in again."
+        actions={
+          editable && (
+            <>
+              <Button
+                variant="secondary"
+                disabled={saving}
+                onClick={() => window.confirm('Reset Faculty, Student and Alumni permissions to the defaults?') && save({ reset: true }, 'Permissions reset to defaults.')}
+              >
+                <FaUndo /> Reset to defaults
+              </Button>
+              <Button disabled={saving || !dirty} onClick={() => save({ matrix }, 'Role permissions saved.')}>
+                <FaCheck /> {saving ? 'Saving…' : 'Save permissions'}
+              </Button>
+            </>
+          )
+        }
+      />
+
+      <Alert type="error" className="mb-4">{error || saveError}</Alert>
+      <Alert type="success" className="mb-4">{notice}</Alert>
+      {dirty && !notice && (
+        <Alert type="info" className="mb-4">You have unsaved changes — click “Save permissions” to apply them.</Alert>
+      )}
+
+      <Card className="mb-6">
+        <div className="flex items-start gap-3">
+          <span className="rounded-lg bg-red-500/10 p-2.5 text-red-600 dark:text-red-400"><FaUserShield /></span>
+          <div className="text-sm">
+            <p className="font-semibold">Admin — full access, always</p>
+            <p className="mt-0.5 text-subtle">
+              Admins can do everything, including this page. That cannot be turned off, so you can never lock
+              yourself out. Give someone the Faculty role (Dashboard → Users) for limited dashboard access, then
+              choose their permissions below. Students and alumni normally have no dashboard access — only tick
+              boxes for them if you really want to grant it.
+            </p>
+          </div>
+        </div>
+      </Card>
+
+      <div className="space-y-6">
+        {data.groups.map((group) => (
+          <Card key={group.key} className="p-0">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-sm">
+                <thead>
+                  <tr className="border-b border-line/10 text-left">
+                    <th className="px-5 py-3 font-semibold">{group.label}</th>
+                    {data.roles.map((role) => {
+                      const keys = group.permissions.map((p) => p.key);
+                      const allOn = keys.every((k) => (matrix[role] || []).includes(k));
+                      const someOn = keys.some((k) => (matrix[role] || []).includes(k));
+                      return (
+                        <th key={role} className="w-36 px-3 py-3 text-center font-semibold">
+                          <label className={cn('inline-flex items-center gap-2', editable ? 'cursor-pointer' : 'opacity-70')}>
+                            <input
+                              type="checkbox"
+                              className="h-4 w-4 accent-primary-600"
+                              checked={allOn}
+                              ref={(el) => el && (el.indeterminate = someOn && !allOn)}
+                              disabled={!editable}
+                              onChange={() => toggleGroup(role, group)}
+                              aria-label={`Select all ${group.label} permissions for ${ROLE_LABELS[role] || role}`}
+                            />
+                            {ROLE_LABELS[role] || role}
+                          </label>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.permissions.map((permission) => (
+                    <tr key={permission.key} className="border-b border-line/5 last:border-0 hover:bg-line/5">
+                      <td className="px-5 py-2.5">
+                        {permission.label}
+                        <span className="ml-2 text-xs text-faint">{permission.key}</span>
+                      </td>
+                      {data.roles.map((role) => (
+                        <td key={role} className="px-3 py-2.5 text-center">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-primary-600"
+                            checked={(matrix[role] || []).includes(permission.key)}
+                            disabled={!editable}
+                            onChange={() => toggle(role, permission.key)}
+                            aria-label={`${permission.label} for ${ROLE_LABELS[role] || role}`}
+                          />
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      {editable && (
+        <div className="mt-6 flex justify-end">
+          <Button disabled={saving || !dirty} onClick={() => save({ matrix }, 'Role permissions saved.')}>
+            <FaCheck /> {saving ? 'Saving…' : 'Save permissions'}
+          </Button>
+        </div>
+      )}
+    </>
+  );
+}

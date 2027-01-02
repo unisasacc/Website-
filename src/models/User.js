@@ -1,10 +1,12 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
-// admin   = teachers / faculty (manage the site, have an AdminProfile)
+// admin   = full access, always (manage everything, incl. Roles & Permissions)
+// faculty = teachers; dashboard access limited by Dashboard → Roles & Permissions
 // student = current students (StudentProfile)
 // alumni  = graduates (AlumniProfile, listed in the Alumni directory once approved)
-export const ROLES = ['admin', 'student', 'alumni'];
+// Admin and faculty share the AdminProfile shape (designation, department, …).
+export const ROLES = ['admin', 'faculty', 'student', 'alumni'];
 // pending = signed up (register page or Join form) and waiting for an admin to approve the account
 export const USER_STATUSES = ['active', 'pending', 'suspended'];
 export const MIN_PASSWORD_LENGTH = 8;

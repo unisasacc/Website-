@@ -5,7 +5,7 @@ import * as executives from '@/server/services/executive.service';
 
 // Public: ?year=2026 → that committee; no year → { years, latestYear }. Admin ?all=1 → every person with stats.
 export async function listPeople({ query, session }) {
-  if (query.get('all') && session?.role === 'admin') return ok(await executives.listPeople());
+  if (query.get('all') && session?.can?.('executives.view')) return ok(await executives.listPeople());
   const years = await executives.getYears();
   const year = Number(query.get('year')) || years[0];
   return ok({ years, year, ...(year ? await executives.getCommittee(year) : { advisors: [], executives: [] }) });

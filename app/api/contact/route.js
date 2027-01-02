@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/db';
 import ContactMessage, { CONTACT_STATUSES } from '@/models/ContactMessage';
 import { findRecentDuplicate } from '@/lib/dedupe-guard';
-import { requireAdmin, unauthorizedResponse } from '@/lib/auth-guard';
+import { route } from '@/server/http';
 import { after } from 'next/server';
 import { sendContactAdminNotice, sendContactAutoReply } from '@/server/services/mail.service';
 import { escapeRegex } from '@/lib/utils';
@@ -48,9 +48,8 @@ export async function POST(req) {
   }
 }
 
-// Admin: list messages (?status=unread&search=foo)
-export async function GET(req) {
-  if (!requireAdmin(req)) return unauthorizedResponse();
+// Dashboard: list messages (?status=unread&search=foo) — messages.view permission
+async function listMessages({ req }) {
   try {
     await connectDB();
     const { searchParams } = new URL(req.url);
@@ -71,3 +70,5 @@ export async function GET(req) {
     return NextResponse.json({ success: false, message: 'Server error' }, { status: 500 });
   }
 }
+
+export const GET = route(listMessages, { permission: 'messages.view' });

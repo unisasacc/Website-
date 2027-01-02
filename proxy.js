@@ -16,7 +16,7 @@ function readSession(token) {
   }
 }
 
-const homeForRole = (role) => (role === 'admin' ? '/dashboard' : '/account');
+const homeForRole = (role) => (role === 'admin' || role === 'faculty' ? '/dashboard' : '/account');
 
 function redirectToLogin(request, pathname, hadToken) {
   const loginUrl = new URL('/login', request.url);
@@ -56,10 +56,11 @@ export function proxy(request) {
   const token = request.cookies.get('token')?.value;
   const session = readSession(token);
 
-  // 2. /dashboard → admins (faculty) only; students & alumni go to their account page
-  if (pathname.startsWith('/dashboard')) {
-    if (!session) return redirectToLogin(request, pathname, Boolean(token));
-    if (session.role !== 'admin') return NextResponse.redirect(new URL('/account', request.url));
+  // 2. /dashboard → signed-in users; the dashboard shell checks role permissions
+  //    (admin = full, faculty/others = granted permissions) and bounces anyone without access.
+  //    The JWT role can be stale after a role change, so it is not trusted here.
+  if (pathname.startsWith('/dashboard') && !session) {
+    return redirectToLogin(request, pathname, Boolean(token));
   }
 
   // 3. /account → any signed-in user

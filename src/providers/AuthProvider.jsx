@@ -1,6 +1,7 @@
 'use client';
 import { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api-client';
+import { can as canDo, canAccessDashboard } from '@/config/permissions';
 
 export const AuthContext = createContext(null);
 
@@ -64,7 +65,20 @@ export default function AuthProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, profile, loading, signIn, register, logOut, refresh, setUser, setProfile }),
+    () => ({
+      user,
+      profile,
+      loading,
+      signIn,
+      register,
+      logOut,
+      refresh,
+      setUser,
+      setProfile,
+      // Role permissions (admin = everything). Server enforces the same checks on the API.
+      can: (permission) => canDo(user, permission),
+      canAccessDashboard: canAccessDashboard(user),
+    }),
     [user, profile, loading, signIn, register, logOut, refresh]
   );
 
