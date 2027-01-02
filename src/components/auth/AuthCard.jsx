@@ -33,7 +33,7 @@ export function AuthInput({ label, name, star = false, ...props }) {
     <label htmlFor={name} className="block">
       <span className="mb-1.5 block text-sm font-medium text-body">
         {label}
-        {star && props.required && <span className="ml-0.5 text-orange-500" aria-hidden>*</span>}
+        {star && props.required && <span className="ml-0.5 text-orange-700" aria-hidden>*</span>}
       </span>
       <input
         id={name}

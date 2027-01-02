@@ -101,7 +101,7 @@ export default function PostMedia({ items = [], className }) {
   return (
     <section className={className} aria-label="Photos and videos">
       <h2 className="mb-4 flex items-center gap-3 text-2xl font-bold text-ink">
-        <FaImages className="text-orange-500" aria-hidden />
+        <FaImages className="text-orange-700" aria-hidden />
         {videos && photos ? 'Photos & Videos' : videos ? (videos > 1 ? 'Videos' : 'Video') : 'Photos'}
         <span className="text-sm font-normal text-subtle">
           {[photos && `${photos} photo${photos > 1 ? 's' : ''}`, videos && `${videos} video${videos > 1 ? 's' : ''}`].filter(Boolean).join(' · ')}

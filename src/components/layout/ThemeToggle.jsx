@@ -84,7 +84,7 @@ export default function ThemeToggle({ variant = 'icon', className }) {
       title={`${current.label} — switch to ${next.label.toLowerCase()}`}
       aria-label={`${current.label}. Switch to ${next.label.toLowerCase()}`}
       className={cn(
-        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line/10 text-muted transition-colors hover:border-orange-500/60 hover:text-orange-500',
+        'flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line/10 text-muted transition-colors hover:border-orange-500/60 hover:text-orange-700',
         className
       )}
     >

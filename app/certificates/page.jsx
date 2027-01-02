@@ -53,14 +53,14 @@ export default async function Page({ searchParams }) {
 
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           <div className="flex gap-3 rounded-xl border border-line/10 bg-surface p-4">
-            <FaQrcode className="mt-0.5 shrink-0 text-xl text-orange-600 dark:text-orange-400" aria-hidden />
+            <FaQrcode className="mt-0.5 shrink-0 text-xl text-orange-700 dark:text-orange-400" aria-hidden />
             <div>
               <p className="text-sm font-semibold text-ink">Scan the QR code</p>
               <p className="text-sm text-muted">Every certificate has a QR code at the bottom left that opens its verification page.</p>
             </div>
           </div>
           <div className="flex gap-3 rounded-xl border border-line/10 bg-surface p-4">
-            <FaShieldAlt className="mt-0.5 shrink-0 text-xl text-orange-600 dark:text-orange-400" aria-hidden />
+            <FaShieldAlt className="mt-0.5 shrink-0 text-xl text-orange-700 dark:text-orange-400" aria-hidden />
             <div>
               <p className="text-sm font-semibold text-ink">Genuine or revoked</p>
               <p className="text-sm text-muted">The page shows who it was issued to, for what, and whether it is still valid.</p>
@@ -71,7 +71,7 @@ export default async function Page({ searchParams }) {
         <ul className="mt-6 flex flex-wrap justify-center gap-2">
           {KINDS.map(({ icon: Icon, label }) => (
             <li key={label} className="inline-flex items-center gap-2 rounded-full border border-line/10 px-3 py-1.5 text-xs text-muted">
-              <Icon className="text-orange-600 dark:text-orange-400" aria-hidden /> {label}
+              <Icon className="text-orange-700 dark:text-orange-400" aria-hidden /> {label}
             </li>
           ))}
         </ul>

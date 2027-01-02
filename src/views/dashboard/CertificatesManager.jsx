@@ -77,7 +77,7 @@ function SignerCard({ signer, onChanged, onError }) {
         )}
       </div>
       <p className="mt-3 font-semibold text-ink">{signer.name}</p>
-      <p className="text-sm text-orange-600 dark:text-orange-400">{signer.role}</p>
+      <p className="text-sm text-orange-700 dark:text-orange-400">{signer.role}</p>
       <p className="text-xs text-subtle">{[signer.designation, signer.department].filter(Boolean).join(', ')}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <input ref={input} type="file" accept="image/png,image/jpeg" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />

@@ -1,9 +1,10 @@
-// Home page content. Everything here is SAMPLE content from the design mockup —
-// replace names, numbers, dates and photos with the club's real data.
+// Home page content (hero, sections). The club numbers are NOT here: they are
+// dashboard-controlled (Dashboard → About Page → Numbers) and shared by Home
+// and About via src/lib/club-stats.js.
 import {
   FaCode, FaBrain, FaLaptopCode, FaShieldAlt, FaRobot, FaLightbulb, FaDatabase, FaNetworkWired,
-  FaCloud, FaEye, FaMicrochip, FaTrophy, FaChalkboardTeacher, FaUsers, FaFlask, FaBook,
-  FaUserGraduate, FaProjectDiagram, FaCalendarAlt, FaTools, FaUniversity, FaWifi,
+  FaCloud, FaEye, FaMicrochip, FaChalkboardTeacher, FaFlask, FaBook,
+  FaUserGraduate, FaUniversity, FaWifi,
 } from 'react-icons/fa';
 
 // Unsplash photo by id, sized for the card it's shown in
@@ -20,13 +21,6 @@ export const hero = {
 export const about = {
   text: 'South Asia Computer Club (SACC) is the official student club of the Department of Computer Science and Engineering at University of South Asia. We aim to create a vibrant community of learners, innovators, and leaders who are passionate about technology and its impact on society.',
   image: '/about/club-cricket.jpg', // public/about — club members with the cricket trophies in front of the University of South Asia campus
-  stats: [
-    { icon: FaUsers, value: 500, suffix: '+', label: 'Students' },
-    { icon: FaCalendarAlt, value: 30, suffix: '+', label: 'Events' },
-    { icon: FaProjectDiagram, value: 100, suffix: '+', label: 'Projects' },
-    { icon: FaTools, value: 20, suffix: '+', label: 'Workshops' },
-    { icon: FaTrophy, value: 2024, suffix: '', label: 'Since' },
-  ],
 };
 
 export const whatWeDo = [

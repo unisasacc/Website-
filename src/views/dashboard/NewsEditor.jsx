@@ -18,6 +18,7 @@ import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
 import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { toast } from '@/lib/toast';
 
 const CATEGORY_OPTIONS = newsCategories.filter((c) => c.key !== UPCOMING).map((c) => ({ value: c.key, label: c.label }));
 
@@ -125,14 +126,18 @@ export default function NewsEditor({ id }) {
     try {
       if (isNew) {
         const res = await apiSecure.post('/news', payload);
+        toast.success(res.data.message || 'Post created.');
         router.replace(`/dashboard/news/${res.data.data._id}`);
         return;
       }
       const res = await apiSecure.patch(`/news/${id}`, payload);
       setValues(toForm(res.data.data));
       setStatus({ type: 'success', message: res.data.message });
+      toast.success(res.data.message || 'Post saved.');
     } catch (err) {
-      setStatus({ type: 'error', message: apiError(err, 'Could not save the post.') });
+      const message = apiError(err, 'Could not save the post.');
+      setStatus({ type: 'error', message });
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -267,6 +272,19 @@ export default function NewsEditor({ id }) {
             </Card>
           )}
         </div>
+      </div>
+
+      {/* Sticky save bar: save/delete stay reachable in the long editor */}
+      <div className="sticky bottom-0 z-30 mt-6 flex flex-wrap items-center gap-3 rounded-t-card border border-line/10 bg-surface/95 px-4 py-3 shadow-[0_-8px_30px_-12px_rgb(0_0_0/0.25)] backdrop-blur">
+        <span className="mr-auto min-w-0 truncate text-sm text-muted">
+          {status.message || (isNew ? 'New post — not saved yet.' : `/news/${values.slug}`)}
+        </span>
+        {!isNew && values.status === 'published' && (
+          <Button variant="secondary" href={`/news/${publicSlug}`} target="_blank"><FaExternalLinkAlt /> View</Button>
+        )}
+        <Button type="submit" disabled={saving || uploading || editorBusy || !canSave || publishBlocked} title={!canSave ? 'You don’t have permission for this — ask an admin (Dashboard → Roles & Permissions).' : publishBlocked ? 'You can save drafts, but publishing needs the news.publish permission — ask an admin.' : undefined}>
+          {saving ? 'Saving…' : uploading || editorBusy ? 'Uploading media…' : isNew ? 'Create post' : 'Save changes'}
+        </Button>
       </div>
 
       <ConfirmDialog

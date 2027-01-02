@@ -143,7 +143,7 @@ export default function DonateButton({ methods = [], donor, resume, className, r
         {step < 3 && (
           <ol className="mb-5 flex items-center gap-2 text-xs font-semibold" aria-label="Steps">
             {['Your details', 'Payment'].map((label, i) => (
-              <li key={label} className={cn('flex items-center gap-2', step === i + 1 ? 'text-orange-600 dark:text-orange-400' : 'text-subtle')}>
+              <li key={label} className={cn('flex items-center gap-2', step === i + 1 ? 'text-orange-700 dark:text-orange-400' : 'text-subtle')}>
                 <span className={cn('flex h-6 w-6 items-center justify-center rounded-full', step === i + 1 ? 'bg-orange-500 text-white' : step > i + 1 ? 'bg-green-500 text-white' : 'bg-line/10')}>{i + 1}</span>
                 {label}
                 {i === 0 && <span className="mx-1 h-px w-8 bg-line/20" aria-hidden />}
@@ -212,7 +212,7 @@ export default function DonateButton({ methods = [], donor, resume, className, r
                           className="flex cursor-pointer items-center gap-2 rounded-lg border border-line/15 px-3 py-2.5 text-sm font-medium text-body transition-colors hover:border-orange-500/50 has-[:checked]:border-orange-500 has-[:checked]:bg-orange-500/10 has-[:checked]:text-ink"
                         >
                           <input type="radio" name="method" value={m.key} checked={values.method === m.key} onChange={set('method')} className="sr-only" />
-                          <Icon className="text-orange-500" aria-hidden /> {m.label}
+                          <Icon className="text-orange-700" aria-hidden /> {m.label}
                         </label>
                       );
                     })}

@@ -6,6 +6,7 @@ import DarkPageHeader from '@/components/ui/DarkPageHeader';
 import { HomeButton } from '@/components/home/ui';
 import { Counter, MotionRoot, Reveal, Stagger, StaggerItem } from '@/components/home/motion';
 import { cn } from '@/lib/utils';
+import { normalizeClubStats, parseStatValue } from '@/lib/club-stats';
 
 export const metadata = {
   alternates: { canonical: '/about' },
@@ -14,15 +15,18 @@ export const metadata = {
 };
 
 // Content is edited in Dashboard → About Page
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 // A timeline card; with a link the whole card is clickable (pages on this site open in place, outside links in a new tab)
 function TimelineCard({ item }) {
   const card = 'relative block rounded-2xl border border-line/10 bg-gradient-to-br from-surface to-canvas-2 p-6 transition-all duration-300';
   const body = (
     <>
-      <span className="inline-block rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-bold tracking-wider text-orange-600 dark:text-orange-400">{item.year}</span>
-      <h3 className="mt-3 text-lg font-bold text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{item.title}</h3>
+      <span className="inline-block rounded-full bg-orange-500/15 px-3 py-0.5 text-xs font-bold tracking-wider text-orange-700 dark:text-orange-400">{item.year}</span>
+      <h3 className="mt-3 text-lg font-bold text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{item.title}</h3>
       {item.text && <p className="mt-2 text-sm leading-relaxed text-muted">{item.text}</p>}
     </>
   );
@@ -32,7 +36,7 @@ function TimelineCard({ item }) {
   const Icon = external ? FaExternalLinkAlt : FaArrowRight;
   const linked = cn(card, 'group pr-12 hover:-translate-y-0.5 hover:border-orange-500/60 hover:shadow-lg hover:shadow-orange-500/10');
   const icon = (
-    <span className="absolute right-5 top-6 flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/10 text-xs text-orange-600 transition-colors group-hover:bg-orange-500 group-hover:text-white dark:text-orange-400" aria-hidden>
+    <span className="absolute right-5 top-6 flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/10 text-xs text-orange-700 transition-colors group-hover:bg-orange-500 group-hover:text-white dark:text-orange-400" aria-hidden>
       <Icon />
     </span>
   );
@@ -43,10 +47,12 @@ function TimelineCard({ item }) {
   );
 }
 
-// "500+" → <Counter value={500} suffix="+" />; anything else is shown as-is
+// "500+" → <Counter value={500} suffix="+" /> (final value in the HTML);
+// "2024" counts from 2004 after mount; anything else is shown as-is.
 function StatValue({ value }) {
-  const match = String(value).match(/^(\d+)(\D*)$/);
-  return match ? <Counter value={Number(match[1])} suffix={match[2]} /> : value;
+  const parsed = parseStatValue(value);
+  if (!parsed) return value;
+  return <Counter value={parsed.value} suffix={parsed.suffix} from={parsed.suffix ? 0 : Math.max(0, parsed.value - 20)} />;
 }
 
 function MissionCard({ icon: Icon, title, text }) {
@@ -56,7 +62,7 @@ function MissionCard({ icon: Icon, title, text }) {
       <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 to-orange-500 text-xl text-white shadow-lg shadow-orange-500/30">
         <Icon aria-hidden />
       </span>
-      <h2 className="mt-5 text-2xl font-bold text-orange-600 dark:text-orange-400">{title}</h2>
+      <h2 className="mt-5 text-2xl font-bold text-orange-700 dark:text-orange-400">{title}</h2>
       <p className="mt-3 leading-relaxed text-body">{text}</p>
     </div>
   );
@@ -74,11 +80,11 @@ function Founding({ founding }) {
   return (
     <section className="mt-16">
       <Reveal className="text-center">
-        <p className="inline-flex items-center gap-2 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+        <p className="inline-flex items-center gap-2 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">
           <FaFlag aria-hidden /> Where it began
         </p>
         <h2 className="mt-3 text-3xl font-extrabold text-ink">
-          How it all <span className="text-orange-500">started</span>
+          How it all <span className="text-orange-700">started</span>
         </h2>
         <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
       </Reveal>
@@ -98,7 +104,7 @@ function Founding({ founding }) {
             <dl className="mt-6 grid gap-3 sm:grid-cols-2">
               {facts.map(([Icon, label, value]) => (
                 <div key={label} className="flex items-start gap-3 rounded-xl border border-line/10 bg-surface/70 p-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400"><Icon aria-hidden /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-400"><Icon aria-hidden /></span>
                   <div className="min-w-0">
                     <dt className="text-xs text-subtle">{label}</dt>
                     <dd className="text-sm font-medium text-ink-2">{value}</dd>
@@ -115,13 +121,14 @@ function Founding({ founding }) {
 
 export default async function Page() {
   const about = await getSetting('about');
+  const stats = normalizeClubStats(about.stats); // same numbers/order as Home
 
   return (
     <MotionRoot>
       <div className="min-h-[70vh] bg-canvas text-body">
         <DarkPageHeader title={about.title} accent={about.accent} subtitle={about.intro} breadcrumbs={[{ label: 'About' }]} />
 
-        <div className="container max-w-6xl 2xl:max-w-7xl py-14 md:py-20">
+        <div className="container max-w-7xl 2xl:max-w-screen-2xl py-14 md:py-20">
           {/* Mission & vision */}
           <div className="grid gap-6 md:grid-cols-2">
             <Reveal x={-30} y={0}>
@@ -135,10 +142,10 @@ export default async function Page() {
           <Founding founding={about.founding} />
 
           {/* Stats */}
-          {about.stats.length > 0 && (
-            <Stagger className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {about.stats.map((stat) => (
-                <StaggerItem key={stat.label}>
+          {stats.length > 0 && (
+            <Stagger className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {stats.map((stat) => (
+                <StaggerItem key={stat.key}>
                   <div className="rounded-2xl border border-line/10 bg-surface/70 px-4 py-7 text-center transition-colors hover:border-orange-500/60">
                     <p className="bg-gradient-to-r from-red-500 to-orange-400 bg-clip-text text-4xl font-extrabold text-transparent">
                       <StatValue value={stat.value} />
@@ -155,7 +162,7 @@ export default async function Page() {
             <section className="mt-20">
               <Reveal className="text-center">
                 <h2 className="text-3xl font-extrabold text-ink">
-                  Our <span className="text-orange-500">Journey</span>
+                  Our <span className="text-orange-700">Journey</span>
                 </h2>
                 <span className="mx-auto mt-3 block h-1 w-16 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
               </Reveal>

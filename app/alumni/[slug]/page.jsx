@@ -15,7 +15,10 @@ import { AlumniCard } from '@/components/alumni/AlumniDirectory';
 import { MotionRoot, Reveal, Stagger, StaggerItem } from '@/components/home/motion';
 
 // Reads MongoDB on every request so profile edits show up immediately
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 const SHIFT = { day: 'Day', evening: 'Evening' };
 const panel = 'rounded-2xl border border-line/10 bg-surface/70 p-6';
@@ -38,7 +41,7 @@ export async function generateMetadata({ params }) {
 function SectionTitle({ icon: Icon, children }) {
   return (
     <h2 className="mb-5 flex items-center gap-3 text-xl text-ink">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400"><Icon aria-hidden /></span>
+      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-400"><Icon aria-hidden /></span>
       {children}
     </h2>
   );
@@ -83,17 +86,17 @@ export default async function Page({ params }) {
               {(a.jobTitle || a.company) && (
                 <p className="mt-2 text-lg text-ink-2">
                   {a.jobTitle}
-                  {a.company && <> <span className="text-orange-500">@</span> {a.company}</>}
+                  {a.company && <> <span className="text-orange-700">@</span> {a.company}</>}
                 </p>
               )}
               <div className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
                 {chips.map((c) => <span key={c} className="rounded-full border border-line/15 px-3 py-1 text-xs font-medium text-body">{c}</span>)}
                 {place && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-line/15 px-3 py-1 text-xs font-medium text-body">
-                    <FaMapMarkerAlt className="text-orange-500" aria-hidden /> {place}
+                    <FaMapMarkerAlt className="text-orange-700" aria-hidden /> {place}
                   </span>
                 )}
-                {a.featured && <span className="rounded-full border border-orange-500/60 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400">{a.featured}</span>}
+                {a.featured && <span className="rounded-full border border-orange-500/60 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-700 dark:text-orange-400">{a.featured}</span>}
                 {a.openToMentor && (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                     <FaHandsHelping aria-hidden /> Open to mentoring
@@ -127,7 +130,7 @@ export default async function Page({ params }) {
           </Reveal>
         </DarkPageHeader>
 
-        <div className="container max-w-6xl py-10 md:py-14 2xl:max-w-7xl">
+        <div className="container max-w-7xl py-10 md:py-14 2xl:max-w-screen-2xl">
           <div className="grid items-start gap-6 lg:grid-cols-[1fr_320px]">
             <div className="min-w-0 space-y-6">
               {a.bio && (
@@ -139,8 +142,8 @@ export default async function Page({ params }) {
 
               {a.quote && (
                 <Reveal className="relative overflow-hidden rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/10 via-surface to-red-500/10 p-6">
-                  <FaQuoteLeft className="absolute right-5 top-5 text-4xl text-orange-500/20" aria-hidden />
-                  <p className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Message to students</p>
+                  <FaQuoteLeft className="absolute right-5 top-5 text-4xl text-orange-700/20" aria-hidden />
+                  <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Message to students</p>
                   <blockquote className="mt-3 text-lg italic leading-relaxed text-ink-2">“{a.quote}”</blockquote>
                 </Reveal>
               )}
@@ -188,7 +191,7 @@ export default async function Page({ params }) {
                   <ul className="space-y-2.5">
                     {a.achievements.map((item) => (
                       <li key={item} className="flex gap-3 text-sm leading-relaxed text-body">
-                        <FaTrophy className="mt-1 shrink-0 text-xs text-orange-500" aria-hidden /> {item}
+                        <FaTrophy className="mt-1 shrink-0 text-xs text-orange-700" aria-hidden /> {item}
                       </li>
                     ))}
                   </ul>
@@ -242,7 +245,7 @@ export default async function Page({ params }) {
           {related.length > 0 && (
             <section className="mt-14">
               <h2 className="text-2xl font-bold text-ink">
-                More <span className="text-orange-500">alumni</span>
+                More <span className="text-orange-700">alumni</span>
               </h2>
               <span className="mt-3 block h-1 w-16 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
               <Stagger className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -255,7 +258,7 @@ export default async function Page({ params }) {
             </section>
           )}
 
-          <Link href="/alumni" className="mt-12 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-600 dark:hover:text-orange-400">
+          <Link href="/alumni" className="mt-12 inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-700 dark:hover:text-orange-400">
             <FaArrowLeft className="text-xs" aria-hidden /> Back to the Alumni Directory
           </Link>
         </div>

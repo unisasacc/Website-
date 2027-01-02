@@ -17,7 +17,10 @@ export const metadata = {
 };
 
 // Reads MongoDB on every request so dashboard edits show up immediately
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 const APPLY_HREF = '/register?type=alumni&from=%2Falumni';
 
@@ -86,7 +89,7 @@ export default async function Page({ searchParams }) {
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_100%_0%,rgba(249,115,22,0.16),transparent_55%)]" />
             <div className="relative grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center">
               <div>
-                <p className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Alumni membership</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Alumni membership</p>
                 <h2 className="mt-2 text-2xl font-extrabold text-ink md:text-3xl">Graduated from CSE? Join the alumni network.</h2>
                 <p className="mt-3 max-w-xl text-muted">
                   Former students of the University of South Asia can apply for alumni membership — free, and it only takes a minute.
@@ -94,7 +97,7 @@ export default async function Page({ searchParams }) {
                 <ul className="mt-5 space-y-2.5">
                   {PERKS.map(({ icon: Icon, text }) => (
                     <li key={text} className="flex items-center gap-3 text-sm text-body">
-                      <Icon className="shrink-0 text-orange-500" aria-hidden /> {text}
+                      <Icon className="shrink-0 text-orange-700" aria-hidden /> {text}
                     </li>
                   ))}
                 </ul>
@@ -111,7 +114,7 @@ export default async function Page({ searchParams }) {
                     </span>
                     <div>
                       <p className="font-semibold text-ink">
-                        <span className="mr-1.5 text-orange-600 dark:text-orange-400">{i + 1}.</span>
+                        <span className="mr-1.5 text-orange-700 dark:text-orange-400">{i + 1}.</span>
                         {title}
                       </p>
                       <p className="mt-0.5 text-sm text-muted">{text}</p>

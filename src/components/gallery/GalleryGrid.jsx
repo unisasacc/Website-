@@ -4,6 +4,8 @@ import Image from 'next/image';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { FaChevronLeft, FaChevronRight, FaExpand, FaImages, FaTimes } from 'react-icons/fa';
 import { cn } from '@/lib/utils';
+import { cloudinaryThumb } from '@/lib/image-url';
+import SafeImage from '@/components/ui/SafeImage';
 
 const ALL = '';
 
@@ -81,8 +83,8 @@ function Lightbox({ photos, index, onClose, onNavigate }) {
             onClick={(e) => e.stopPropagation()}
             className="flex h-full max-h-full w-full items-center justify-center"
           >
-            <Image
-              src={photo.src}
+            <SafeImage
+              src={cloudinaryThumb(photo.src, 1600)}
               unoptimized={/^https?:/.test(photo.src)} // remote news images skip the optimizer
               alt={photo.caption || `${photo.album} photo ${index + 1}`}
               width={photo.width}
@@ -120,8 +122,9 @@ const getColumns = () => (window.matchMedia(COLUMN_QUERIES[0]).matches ? 3 : win
 const useColumnCount = () => useSyncExternalStore(subscribeColumns, getColumns, () => 3);
 
 // One grid photo. The space is reserved from its size; a placeholder shows until it arrives, then it fades in.
-// `load` is false while it waits its turn (photos load one after another).
-function PhotoTile({ photo, index, load, loaded, onLoaded, onOpen }) {
+// Photos load in parallel with native lazy-loading (first row eager), so the
+// browser prioritizes what is on screen instead of one photo at a time.
+function PhotoTile({ photo, index, loaded, onLoaded, onOpen }) {
   return (
     <motion.button
       type="button"
@@ -136,30 +139,24 @@ function PhotoTile({ photo, index, load, loaded, onLoaded, onOpen }) {
       <span className="relative block w-full" style={{ aspectRatio: `${photo.width} / ${photo.height}` }}>
         {!loaded && (
           <span aria-hidden className="absolute inset-0 flex items-center justify-center bg-line/10">
-            {load ? (
-              <span className="h-9 w-9 animate-spin rounded-full border-[3px] border-orange-500/25 border-t-orange-500" />
-            ) : (
-              <FaImages className="animate-pulse text-3xl text-faint" />
-            )}
+            <FaImages className="animate-pulse text-3xl text-faint" />
           </span>
         )}
-        {load && (
-          <Image
-            src={photo.src}
-            unoptimized={/^https?:/.test(photo.src)} // remote news images skip the optimizer
-            alt={photo.caption || `${photo.album} photo ${index + 1}`}
-            width={photo.width}
-            height={photo.height}
-            sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-            loading="eager"
-            onLoad={() => onLoaded(photo.src)}
-            onError={() => onLoaded(photo.src)} // a broken photo must not stop the ones after it
-            className={cn(
-              'absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-105',
-              loaded ? 'opacity-100' : 'opacity-0'
-            )}
-          />
-        )}
+        <SafeImage
+          src={cloudinaryThumb(photo.src, 800)}
+          unoptimized={/^https?:/.test(photo.src)} // remote news images skip the optimizer
+          alt={photo.caption || `${photo.album} photo ${index + 1}`}
+          width={photo.width}
+          height={photo.height}
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          loading={index < 6 ? 'eager' : 'lazy'}
+          onLoad={() => onLoaded(photo.src)}
+          onError={() => onLoaded(photo.src)}
+          className={cn(
+            'absolute inset-0 h-full w-full object-cover transition-[opacity,transform] duration-700 group-hover:scale-105',
+            loaded ? 'opacity-100' : 'opacity-0'
+          )}
+        />
       </span>
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/0 to-black/0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
       <span className="pointer-events-none absolute right-3 top-3 flex h-9 w-9 scale-75 items-center justify-center rounded-full bg-orange-500 text-sm text-white opacity-0 transition-all duration-300 group-hover:scale-100 group-hover:opacity-100">
@@ -175,8 +172,7 @@ function PhotoTile({ photo, index, load, loaded, onLoaded, onOpen }) {
 }
 
 // Masonry photo grid with album filter and lightbox. `photos` come from getGalleryPhotos() (gallery.service).
-// Photos load one at a time in reading order, so the first ones appear quickly instead of all of them crawling in
-// together (and the site's other pages stay responsive meanwhile).
+// Thumbnails load in parallel (lazy below the first row); the lightbox fetches a larger copy.
 export default function GalleryGrid({ photos }) {
   const [album, setAlbum] = useState(ALL);
   const [openIndex, setOpenIndex] = useState(null);
@@ -203,8 +199,7 @@ export default function GalleryGrid({ photos }) {
     return cols.map((c) => c.items);
   }, [visible, columnCount]);
 
-  const nextToLoad = visible.findIndex((p) => !loaded.has(p.src));
-  const loadedCount = nextToLoad === -1 ? visible.length : visible.filter((p) => loaded.has(p.src)).length;
+  const loadedCount = visible.filter((p) => loaded.has(p.src)).length;
 
   if (photos.length === 0) {
     return (
@@ -230,7 +225,7 @@ export default function GalleryGrid({ photos }) {
                   aria-pressed={active}
                   onClick={() => setAlbum(name)}
                   className={cn(
-                    'relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors',
+                    'relative inline-flex min-h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-medium transition-colors',
                     active ? 'border-transparent text-white' : 'border-line/10 bg-surface text-muted hover:border-orange-500/60 hover:text-ink-2'
                   )}
                 >
@@ -280,7 +275,6 @@ export default function GalleryGrid({ photos }) {
                   key={photo.src}
                   photo={photo}
                   index={i}
-                  load={done || i === nextToLoad}
                   loaded={done}
                   onLoaded={markLoaded}
                   onOpen={() => setOpenIndex(i)}

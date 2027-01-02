@@ -1,4 +1,5 @@
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import RoleIcon from './RoleIcon';
 
@@ -17,11 +18,11 @@ export default function ExecutiveCard({ member }) {
   return (
     <Link
       href={`/executives/${member.slug}?year=${member.year}`}
-      className="group relative flex h-28 overflow-hidden rounded-xl border border-line/10 bg-surface/70 transition-all duration-300 hover:border-orange-500/60 hover:shadow-[0_0_30px_-10px_rgba(249,115,22,0.6)]"
+      className="group relative flex h-28 overflow-hidden rounded-card border border-line/10 bg-surface/70 transition-all duration-300 hover:border-orange-500/60 shadow-card hover:shadow-card-hover"
     >
       <div className="relative z-10 min-w-0 flex-1 p-5 pr-2">
-        <h3 className="flex items-center gap-2 text-base font-semibold text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">
-          <RoleIcon role={member.role} className="shrink-0 text-orange-500" />
+        <h3 className="flex items-center gap-2 text-base font-semibold text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">
+          <RoleIcon role={member.role} className="shrink-0 text-orange-700" />
           <span className="line-clamp-2">{member.name}</span>
         </h3>
         <p className="mt-1 pl-6 text-sm text-muted">{member.role}</p>
@@ -29,9 +30,10 @@ export default function ExecutiveCard({ member }) {
 
       {member.photo ? (
         <div className="relative w-28 shrink-0">
-          <Image
+          <SafeImage
             unoptimized
-            src={member.photo}
+            src={cloudinaryThumb(member.photo, 300)}
+            fallbackLabel={member.name}
             alt={member.name}
             fill
             sizes="112px"

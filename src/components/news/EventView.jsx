@@ -29,7 +29,7 @@ export default function EventView({ post }) {
 
   return (
     <article className="container max-w-5xl py-10 md:py-14">
-      <Link href="/news" className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-600 dark:hover:text-orange-400">
+      <Link href="/news" className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-700 dark:hover:text-orange-400">
         <FaArrowLeft className="text-xs" aria-hidden /> Back to events
       </Link>
 
@@ -43,7 +43,7 @@ export default function EventView({ post }) {
         <h1 className="mt-4 max-w-4xl text-justify text-3xl font-extrabold leading-tight text-ink md:text-5xl">{post.title}</h1>
         {event.organizer && (
           <p className="mt-3 flex items-center gap-2 text-muted md:text-lg">
-            <FaRegBuilding className="shrink-0 text-orange-500" aria-hidden /> {event.organizer}
+            <FaRegBuilding className="shrink-0 text-orange-700" aria-hidden /> {event.organizer}
           </p>
         )}
       </Reveal>
@@ -70,7 +70,7 @@ export default function EventView({ post }) {
           {event.guests?.length > 0 && (
             <Reveal className={panel}>
               <h2 className="flex items-center gap-3 border-b border-line/10 pb-4 text-xl font-bold text-ink">
-                <FaRegUser className="text-orange-500" aria-hidden /> Honorable Guests
+                <FaRegUser className="text-orange-700" aria-hidden /> Honorable Guests
               </h2>
               <div className="mt-5 space-y-4">
                 {event.guests.map((group) => (
@@ -79,7 +79,7 @@ export default function EventView({ post }) {
                     <ul className="mt-3 space-y-3">
                       {group.people.map((person) => (
                         <li key={person.name}>
-                          <p className="text-sm font-semibold text-orange-600 dark:text-orange-400">{person.title}</p>
+                          <p className="text-sm font-semibold text-orange-700 dark:text-orange-400">{person.title}</p>
                           <p className="text-sm text-muted">{person.name}</p>
                         </li>
                       ))}
@@ -95,7 +95,7 @@ export default function EventView({ post }) {
           <ul className="space-y-4">
             {details.map(([Icon, text]) => (
               <li key={text} className="flex items-start gap-3 text-ink-2">
-                <Icon className="mt-1 shrink-0 text-lg text-orange-500" aria-hidden />
+                <Icon className="mt-1 shrink-0 text-lg text-orange-700" aria-hidden />
                 <span>{text}</span>
               </li>
             ))}

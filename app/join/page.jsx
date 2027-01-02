@@ -11,7 +11,10 @@ export const metadata = {
 };
 
 // Open/closed and fee come from Dashboard → Membership; payment methods from Dashboard → Payment Methods
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 export default async function Page() {
   const [settings, methods] = await Promise.all([getSetting('membership'), getPaymentMethods()]);

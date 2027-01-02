@@ -10,6 +10,7 @@ import { DashboardSkeleton } from '@/components/loading/PageSkeletons';
 import Logo from '@/components/layout/Logo';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 import Sidebar from './Sidebar';
+import ToastHost from '@/components/ui/Toast';
 
 // Which permission each dashboard page needs (longest matching prefix wins).
 // /dashboard/profile has none — every dashboard user can edit their own profile.
@@ -66,6 +67,7 @@ export default function DashboardShell({ children }) {
             </button>
           </div>
         </div>
+        <ToastHost />
         <main className="mx-auto max-w-[1600px] p-4 md:p-8">
           {(() => {
             const page = PAGE_PERMISSIONS.find((i) => (i.href === '/dashboard' ? pathname === i.href : pathname.startsWith(i.href)));

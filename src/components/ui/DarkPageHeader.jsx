@@ -15,7 +15,7 @@ export default function DarkPageHeader({ title, accent, subtitle, breadcrumbs = 
             <Fragment key={`${crumb.label}-${i}`}>
               {i > 0 && <FaChevronRight className="text-[9px]" aria-hidden />}
               {crumb.href && i < crumbs.length - 1 ? (
-                <Link href={crumb.href} className="hover:text-orange-600 dark:hover:text-orange-400">{crumb.label}</Link>
+                <Link href={crumb.href} className="hover:text-orange-700 dark:hover:text-orange-400">{crumb.label}</Link>
               ) : (
                 <span className="font-medium text-ink-2" aria-current="page">{crumb.label}</span>
               )}
@@ -25,7 +25,7 @@ export default function DarkPageHeader({ title, accent, subtitle, breadcrumbs = 
         {title && (
           <>
             <h1 className="text-3xl font-extrabold text-ink md:text-4xl">
-              {title} {accent && <span className="text-orange-500">{accent}</span>}
+              {title} {accent && <span className="text-orange-700">{accent}</span>}
             </h1>
             <span className="mt-3 block h-1 w-16 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
           </>

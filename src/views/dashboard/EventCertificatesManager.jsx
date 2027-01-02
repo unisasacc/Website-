@@ -87,9 +87,9 @@ export default function EventCertificatesManager() {
               <li key={e._id}>
                 <Link href={`/dashboard/event-certificates/${e._id}`} className="group flex h-full flex-col rounded-xl border border-line/10 bg-surface p-5 shadow-sm transition-colors hover:border-orange-500/60">
                   <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400"><FaAward aria-hidden /></span>
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-400"><FaAward aria-hidden /></span>
                     <div className="min-w-0">
-                      <p className="font-semibold text-ink group-hover:text-orange-600 dark:group-hover:text-orange-400">{e.title}</p>
+                      <p className="font-semibold text-ink group-hover:text-orange-700 dark:group-hover:text-orange-400">{e.title}</p>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-subtle"><FaCalendarAlt aria-hidden /> {dateText(e)}</p>
                       {e.venue && <p className="mt-0.5 flex items-center gap-1.5 text-xs text-subtle"><FaMapMarkerAlt aria-hidden /> <span className="truncate">{e.venue}</span></p>}
                     </div>

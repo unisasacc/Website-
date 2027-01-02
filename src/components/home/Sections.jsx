@@ -1,13 +1,17 @@
 import Image from 'next/image';
 import {
   FaArrowRight, FaMapMarkerAlt, FaEnvelope, FaPhoneAlt, FaFacebookF, FaLinkedinIn, FaGithub, FaYoutube, FaUserTie, FaUsers,
+  FaCalendarAlt, FaProjectDiagram, FaTools, FaTrophy,
 } from 'react-icons/fa';
 import Link from 'next/link';
 import { siteConfig } from '@/config/site';
 import { getClubContacts, getCommittee, getLatestYear } from '@/server/services/executive.service';
 import { getGalleryPhotos } from '@/server/services/gallery.service';
 import { getHomeFeed } from '@/server/services/news.service';
-import { getContactInfo, getProjectShowcase } from '@/server/services/settings.service';
+import { getCachedSetting, getContactInfo, getProjectShowcase } from '@/server/services/settings.service';
+import { normalizeClubStats, parseStatValue } from '@/lib/club-stats';
+import { cloudinaryThumb } from '@/lib/image-url';
+import SafeImage from '@/components/ui/SafeImage';
 import { newsCategories, UPCOMING } from '@/data/news-categories';
 import { formatCalendarDate, formatPhone } from '@/lib/utils';
 import { thumb } from '@/lib/thumbs';
@@ -25,13 +29,22 @@ function initials(name) {
 // Current committee's top positions (from MongoDB)
 const HOME_EXECUTIVE_COUNT = 5;
 
-export function AboutSection() {
+const STAT_ICONS = { members: FaUsers, events: FaCalendarAlt, projects: FaProjectDiagram, workshops: FaTools, since: FaTrophy };
+
+// Club numbers come from Dashboard → About Page → Numbers (shared with /about)
+export async function AboutSection() {
+  let stats;
+  try {
+    stats = normalizeClubStats((await getCachedSetting('about')).stats);
+  } catch {
+    stats = normalizeClubStats(null); // database unreachable — canonical defaults
+  }
   return (
     <HomeSection id="about" className="bg-canvas">
       <div className="grid items-center gap-10 lg:grid-cols-2">
         <Reveal x={-40} y={0}>
           <h2 className="text-2xl uppercase tracking-wide text-ink md:text-3xl">
-            About <span className="text-orange-500">SACC</span>
+            About <span className="text-orange-700">SACC</span>
           </h2>
           <span className="mt-3 block h-1 w-16 rounded-full bg-gradient-to-r from-red-600 to-orange-500" />
           <p className="mt-6 leading-relaxed text-muted">{about.text}</p>
@@ -48,17 +61,24 @@ export function AboutSection() {
       </div>
 
       <Stagger className="mt-14 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-        {about.stats.map((stat) => (
-          <StaggerItem key={stat.label}>
-            <Panel className="flex flex-col items-center p-5 text-center">
-              <IconBadge icon={stat.icon} />
-              <p className="mt-3 text-xs uppercase tracking-wider text-muted">{stat.label}</p>
-              <p className="mt-1 text-2xl font-bold text-orange-600 dark:text-orange-400">
-                <Counter value={stat.value} suffix={stat.suffix} from={stat.suffix ? 0 : stat.value - 20} />
-              </p>
-            </Panel>
-          </StaggerItem>
-        ))}
+        {stats.map((stat) => {
+          const parsed = parseStatValue(stat.value);
+          return (
+            <StaggerItem key={stat.key}>
+              <Panel className="flex flex-col items-center p-5 text-center">
+                <IconBadge icon={STAT_ICONS[stat.key]} />
+                <p className="mt-3 text-xs uppercase tracking-wider text-muted">{stat.label}</p>
+                <p className="mt-1 text-2xl font-bold text-orange-700 dark:text-orange-400">
+                  {parsed ? (
+                    <Counter value={parsed.value} suffix={parsed.suffix} from={parsed.suffix ? 0 : Math.max(0, parsed.value - 20)} />
+                  ) : (
+                    stat.value
+                  )}
+                </p>
+              </Panel>
+            </StaggerItem>
+          );
+        })}
       </Stagger>
     </HomeSection>
   );
@@ -135,7 +155,7 @@ function DatedCards({ items, showText }) {
                 <CoverImage src={item.image} alt={item.title} className="aspect-[4/3]" />
               </div>
               <div className="p-4 text-center">
-                <h3 className="line-clamp-2 text-base text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{item.title}</h3>
+                <h3 className="line-clamp-2 text-base text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{item.title}</h3>
                 {showText && item.text && <p className="mt-1 line-clamp-2 text-sm text-muted">{item.text}</p>}
               </div>
             </Panel>
@@ -183,7 +203,7 @@ export async function AchievementsSection() {
           <StaggerItem key={cat.key} className={i === 4 ? 'col-span-2 sm:col-span-1' : undefined}>
             <Link href={`/news?category=${cat.key}`} className="group flex flex-col items-center text-center">
               <IconBadge icon={cat.icon} size="lg" />
-              <span className="mt-3 text-sm text-body transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{cat.label}</span>
+              <span className="mt-3 text-sm text-body transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{cat.label}</span>
               <span className="mt-0.5 text-xs text-subtle">{counts[cat.key] || 0} posts</span>
             </Link>
           </StaggerItem>
@@ -239,14 +259,14 @@ export async function ExecutivesSection() {
             <Link href={`/executives/${person.slug}?year=${person.year}`} className="group flex flex-col items-center">
               <div className="rounded-full bg-gradient-to-br from-red-600 to-orange-500 p-[3px] shadow-[0_0_25px_-5px_rgba(249,115,22,0.6)]">
                 {person.photo ? (
-                  <Image unoptimized src={thumb(person.photo)} alt={person.name} width={112} height={112} className="h-28 w-28 rounded-full object-cover" />
+                  <SafeImage unoptimized src={cloudinaryThumb(thumb(person.photo), 300)} alt={person.name} fallbackLabel={person.name} width={112} height={112} className="h-28 w-28 rounded-full object-cover" />
                 ) : (
                   <span className="flex h-28 w-28 items-center justify-center rounded-full bg-surface text-2xl font-bold text-ink">
                     {initials(person.name)}
                   </span>
                 )}
               </div>
-              <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-orange-600 dark:text-orange-400">{person.role}</p>
+              <p className="mt-4 text-sm font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-400">{person.role}</p>
               <p className="mt-1 text-ink-2 transition-colors group-hover:text-ink">{person.name}</p>
             </Link>
           </StaggerItem>
@@ -276,15 +296,15 @@ export async function CommunitySection() {
             {advisor ? (
               <Link href={`/executives/${advisor.slug}?year=${year}`} className="group flex flex-1 items-center gap-4">
                 {advisor.photo ? (
-                  <Image unoptimized src={thumb(advisor.photo)} alt={advisor.name} width={80} height={96} className="h-24 w-20 shrink-0 rounded-lg object-cover ring-1 ring-orange-500/40" />
+                  <SafeImage unoptimized src={cloudinaryThumb(thumb(advisor.photo), 300)} alt={advisor.name} fallbackLabel={advisor.name} width={80} height={96} className="h-24 w-20 shrink-0 rounded-lg object-cover ring-1 ring-orange-500/40" />
                 ) : (
-                  <span className="flex h-24 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-4xl text-orange-600 dark:text-orange-400 ring-1 ring-orange-500/40">
+                  <span className="flex h-24 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-4xl text-orange-700 dark:text-orange-400 ring-1 ring-orange-500/40">
                     <FaUserTie aria-hidden />
                   </span>
                 )}
                 <div className="text-sm">
-                  <p className="font-semibold text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{advisor.name}</p>
-                  <p className="text-orange-600 dark:text-orange-400">{advisor.role}, {siteConfig.shortName}</p>
+                  <p className="font-semibold text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{advisor.name}</p>
+                  <p className="text-orange-700 dark:text-orange-400">{advisor.role}, {siteConfig.shortName}</p>
                   {advisor.designation && <p className="text-muted">{advisor.designation}</p>}
                   {advisor.department && <p className="text-muted">Dept. of {advisor.department.replace('Computer Science & Engineering', 'CSE')}</p>}
                   <p className="text-muted">University of South Asia</p>
@@ -346,7 +366,7 @@ export async function ConnectSection() {
                 const tile = 'flex flex-col items-center rounded-lg border border-line/10 p-2 text-center transition-colors hover:border-orange-500/60';
                 const inner = (
                   <>
-                    <item.icon className="text-xl text-orange-600 dark:text-orange-400" aria-hidden />
+                    <item.icon className="text-xl text-orange-700 dark:text-orange-400" aria-hidden />
                     <span className="mt-1 text-[11px] text-body">{item.label}</span>
                   </>
                 );
@@ -384,41 +404,45 @@ export async function ConnectSection() {
               <ul className="space-y-3 text-sm">
                 {contactRows.map(({ icon: Icon, text, href }) => (
                   <li key={text} className="flex items-start gap-3 text-body">
-                    <Icon className="mt-0.5 shrink-0 text-orange-600 dark:text-orange-400" aria-hidden />
-                    {href ? <a href={href} {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })} className="break-all hover:text-orange-600 dark:hover:text-orange-400">{text}</a> : <span>{text}</span>}
+                    <Icon className="mt-0.5 shrink-0 text-orange-700 dark:text-orange-400" aria-hidden />
+                    {href ? <a href={href} {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })} className="break-all hover:text-orange-700 dark:hover:text-orange-400">{text}</a> : <span>{text}</span>}
                   </li>
                 ))}
                 {people.map((p) => (
                   <li key={p.slug} className="flex items-start gap-3 text-body">
-                    <FaPhoneAlt className="mt-0.5 shrink-0 text-orange-600 dark:text-orange-400" aria-hidden />
+                    <FaPhoneAlt className="mt-0.5 shrink-0 text-orange-700 dark:text-orange-400" aria-hidden />
                     <span>
-                      <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} className="hover:text-orange-600 dark:hover:text-orange-400">{formatPhone(p.phone)}</a>
+                      <a href={`tel:${p.phone.replace(/[^\d+]/g, '')}`} className="hover:text-orange-700 dark:hover:text-orange-400">{formatPhone(p.phone)}</a>
                       <span className="block text-xs text-muted">{p.name} · {p.role}</span>
                     </span>
                   </li>
                 ))}
               </ul>
-              <div className="mt-5 flex gap-2">
-                {Object.entries(SOCIAL_ICONS).map(([key, Icon]) => {
-                  const url = social[key];
-                  const classes = 'flex h-9 w-9 items-center justify-center rounded-md border border-line/10 text-body transition-colors';
-                  return url ? (
-                    <a key={key} href={url} target="_blank" rel="noopener noreferrer" aria-label={key} className={`${classes} hover:border-orange-500 hover:bg-orange-500 hover:text-white`}>
-                      <Icon aria-hidden />
-                    </a>
-                  ) : (
-                    <span key={key} className={`${classes} opacity-40`} title={`Add the ${key} link in Dashboard → Settings → Contact details`}>
-                      <Icon aria-hidden />
-                    </span>
-                  );
-                })}
-              </div>
+              {/* Only configured social links are shown (same as the footer) */}
+              {Object.entries(SOCIAL_ICONS).some(([key]) => social[key]) && (
+                <div className="mt-5 flex gap-2">
+                  {Object.entries(SOCIAL_ICONS)
+                    .filter(([key]) => social[key])
+                    .map(([key, Icon]) => (
+                      <a
+                        key={key}
+                        href={social[key]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={key}
+                        className="flex h-10 w-10 items-center justify-center rounded-md border border-line/10 text-body transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-white"
+                      >
+                        <Icon aria-hidden />
+                      </a>
+                    ))}
+                </div>
+              )}
             </div>
             <div className="flex flex-col items-center justify-center border-t border-line/10 pt-6 text-center sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
               <Image src="/logo-sm.webp" alt="Club logo" width={96} height={89} className="h-20 w-auto" />
               <p className="mt-3 font-bold uppercase text-ink">South Asia Computer Club</p>
               <p className="text-xs text-muted">University of South Asia</p>
-              <p className="mt-2 text-sm font-medium text-orange-600 dark:text-orange-400">{siteConfig.tagline}</p>
+              <p className="mt-2 text-sm font-medium text-orange-700 dark:text-orange-400">{siteConfig.tagline}</p>
             </div>
           </Panel>
         </StaggerItem>

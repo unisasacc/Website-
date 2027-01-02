@@ -21,7 +21,7 @@ function AuthSelect({ label, name, options, placeholder = 'Choose…', required,
     <label htmlFor={name} className="block">
       <span className="mb-1.5 block text-sm font-medium text-body">
         {label}
-        {required && <span className="ml-0.5 text-orange-500" aria-hidden>*</span>}
+        {required && <span className="ml-0.5 text-orange-700" aria-hidden>*</span>}
       </span>
       <select
         id={name}
@@ -115,7 +115,7 @@ export default function RegisterView() {
           <p className="rounded-lg border border-line/10 bg-canvas/60 px-3 py-2 text-sm text-muted">
             We will write to <span className="font-semibold text-ink">{done.email}</span>
           </p>
-          <Link href="/" className="inline-block text-sm font-semibold text-orange-600 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
+          <Link href="/" className="inline-block text-sm font-semibold text-orange-700 hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
             Back to the website
           </Link>
         </div>
@@ -130,7 +130,7 @@ export default function RegisterView() {
       footer={
         <>
           Already have an account?{' '}
-          <Link href={loginHref} className="font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Sign in</Link>
+          <Link href={loginHref} className="font-semibold text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Sign in</Link>
         </>
       }
     >
@@ -189,7 +189,7 @@ export default function RegisterView() {
         href="/join"
         className="mt-5 flex items-center gap-3 rounded-lg border border-orange-500/30 bg-orange-500/5 px-4 py-3 text-sm text-body transition-colors hover:border-orange-500/60"
       >
-        <FaUserPlus className="shrink-0 text-orange-500" aria-hidden />
+        <FaUserPlus className="shrink-0 text-orange-700" aria-hidden />
         <span>
           <span className="font-semibold text-ink">Current student?</span> Apply on the Join Us form — your member login is created with it.
         </span>

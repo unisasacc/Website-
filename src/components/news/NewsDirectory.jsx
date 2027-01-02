@@ -1,6 +1,7 @@
 'use client';
 import { useDeferredValue, useMemo, useState } from 'react';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { FaArrowRight, FaChevronDown, FaThLarge, FaMapMarkerAlt, FaRegClock, FaRegNewspaper, FaSearch, FaTimes } from 'react-icons/fa';
@@ -31,7 +32,7 @@ function FeaturedPost({ post }) {
       className="group grid overflow-hidden rounded-2xl border border-line/10 bg-surface/70 transition-all duration-300 hover:border-orange-500/60 hover:shadow-[0_0_50px_-15px_rgba(249,115,22,0.6)] lg:grid-cols-[1.35fr_1fr]"
     >
       <div className="relative aspect-[16/9] overflow-hidden lg:aspect-auto lg:min-h-[340px]">
-        <Image src={post.cover} alt="" fill priority sizes="(min-width: 1024px) 720px, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+        <SafeImage src={cloudinaryThumb(post.cover, 1200)} alt="" fill priority sizes="(min-width: 1024px) 720px, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
         <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-neutral-950/40" />
         <span className="absolute left-4 top-4 rounded-full border border-orange-500/50 bg-black/60 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-orange-400 backdrop-blur">
           Featured
@@ -42,13 +43,13 @@ function FeaturedPost({ post }) {
           <CategoryBadge>{post.categoryLabel}</CategoryBadge>
           {isEvent && <StatusBadge status={post.status} />}
         </div>
-        <h2 className="mt-4 text-2xl font-extrabold leading-tight text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400 md:text-3xl">{post.title}</h2>
+        <h2 className="mt-4 text-2xl font-extrabold leading-tight text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400 md:text-3xl">{post.title}</h2>
         <p className="mt-3 line-clamp-3 text-muted">{post.excerpt}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-subtle">
           {isEvent ? (
             <>
               <span>{formatCalendarDate(post.event.date)}</span>
-              <span className="inline-flex items-center gap-1.5"><FaMapMarkerAlt className="text-orange-500" aria-hidden />{post.event.venue}</span>
+              <span className="inline-flex items-center gap-1.5"><FaMapMarkerAlt className="text-orange-700" aria-hidden />{post.event.venue}</span>
             </>
           ) : (
             <>
@@ -59,11 +60,11 @@ function FeaturedPost({ post }) {
                 <span className="font-medium text-body">{post.author.name}</span>
               </span>
               <span>{formatCalendarDate(post.date)}</span>
-              <span className="inline-flex items-center gap-1.5"><FaRegClock className="text-orange-500" aria-hidden />{post.readingTime} min read</span>
+              <span className="inline-flex items-center gap-1.5"><FaRegClock className="text-orange-700" aria-hidden />{post.readingTime} min read</span>
             </>
           )}
         </div>
-        <span className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-orange-600 dark:text-orange-400">
+        <span className="mt-7 inline-flex items-center gap-2 text-sm font-semibold text-orange-700 dark:text-orange-400">
           {isEvent ? 'View event' : 'Read article'}
           <FaArrowRight className="transition-transform group-hover:translate-x-1" aria-hidden />
         </span>
@@ -150,7 +151,7 @@ export default function NewsDirectory({ posts, initialCategory = '' }) {
                 {active && (
                   <motion.span layoutId="news-category" className="absolute inset-0 rounded-full bg-gradient-to-r from-red-600 to-orange-500" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
                 )}
-                <Icon className={cn('relative text-xs', active ? 'text-white' : 'text-orange-500')} aria-hidden />
+                <Icon className={cn('relative text-xs', active ? 'text-white' : 'text-orange-700')} aria-hidden />
                 <span className="relative">{label}</span>
                 <span className={cn('relative rounded-full px-1.5 text-[11px]', active ? 'bg-white/20 text-white' : 'bg-line/5 text-subtle')}>{count}</span>
               </button>
@@ -191,7 +192,7 @@ export default function NewsDirectory({ posts, initialCategory = '' }) {
           <span className="font-semibold text-ink-2">{results.length}</span> posts
         </p>
         {isFiltering && (
-          <button type="button" onClick={clearAll} className="inline-flex items-center gap-1.5 text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
+          <button type="button" onClick={clearAll} className="inline-flex items-center gap-1.5 text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
             <FaTimes className="text-xs" aria-hidden /> Clear filters
           </button>
         )}
@@ -221,7 +222,7 @@ export default function NewsDirectory({ posts, initialCategory = '' }) {
             <p className="mt-1 text-sm text-subtle">
               {category === UPCOMING ? 'New events are announced here first — check back soon.' : 'Try a different keyword or category.'}
             </p>
-            <button type="button" onClick={clearAll} className="mt-5 rounded-md border border-orange-500/60 px-4 py-2 text-sm font-medium text-orange-600 dark:text-orange-400 transition-colors hover:bg-orange-500 hover:text-white">
+            <button type="button" onClick={clearAll} className="mt-5 rounded-md border border-orange-500/60 px-4 py-2 text-sm font-medium text-orange-700 dark:text-orange-400 transition-colors hover:bg-orange-500 hover:text-white">
               {category === UPCOMING ? 'Browse all posts' : 'Clear filters'}
             </button>
           </div>

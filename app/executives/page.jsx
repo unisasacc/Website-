@@ -17,7 +17,10 @@ function resolveYear(years, value) {
 }
 
 // Reads MongoDB on every request so dashboard edits show up immediately
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 export async function generateMetadata({ searchParams }) {
   const years = await getYears();
@@ -35,7 +38,7 @@ function Group({ icon: Icon, title, members }) {
   return (
     <section className="mt-12 first:mt-0">
       <h2 className="mb-6 flex items-center gap-3 text-xl text-ink md:text-2xl">
-        <Icon className="text-orange-500" aria-hidden /> {title}
+        <Icon className="text-orange-700" aria-hidden /> {title}
       </h2>
       <Stagger className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" gap={0.05}>
         {members.map((member) => (

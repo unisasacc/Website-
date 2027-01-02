@@ -14,7 +14,10 @@ import { siteConfig } from '@/config/site';
 // Events, news, committee and gallery come from MongoDB; everything else lives in src/data/home.js.
 // Each database section streams in behind its own placeholder, so the hero and the static sections show at once
 // even on a slow connection or a slow database.
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 export default async function HomePage() {
   const contact = await getContactInfo();

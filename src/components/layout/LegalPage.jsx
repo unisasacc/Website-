@@ -9,7 +9,7 @@ import { Inline } from '@/components/news/RichText';
 function Block({ block }) {
   if (typeof block === 'string') return <p className="leading-relaxed text-body"><Inline text={block} /></p>;
   return (
-    <ul className="space-y-2 pl-5 text-body marker:text-orange-500 [list-style:disc]">
+    <ul className="space-y-2 pl-5 text-body marker:text-orange-700 [list-style:disc]">
       {block.list.map((item) => <li key={item} className="pl-1 leading-relaxed"><Inline text={item} /></li>)}
     </ul>
   );
@@ -57,7 +57,7 @@ export default async function LegalPage({ docKey }) {
             <ol className="mt-3 space-y-1.5 text-sm">
               {doc.sections.map((s, i) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="flex gap-2 text-muted transition-colors hover:text-orange-600 dark:hover:text-orange-400">
+                  <a href={`#${s.id}`} className="flex gap-2 text-muted transition-colors hover:text-orange-700 dark:hover:text-orange-400">
                     <span className="w-5 shrink-0 text-faint">{i + 1}.</span> {s.heading}
                   </a>
                 </li>
@@ -71,7 +71,7 @@ export default async function LegalPage({ docKey }) {
             {doc.sections.map((s, i) => (
               <section key={s.id} id={s.id} className="scroll-mt-24">
                 <h2 className="mb-3 flex items-baseline gap-3 text-xl">
-                  <span className="text-sm font-bold text-orange-600 dark:text-orange-400">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="text-sm font-bold text-orange-700 dark:text-orange-400">{String(i + 1).padStart(2, '0')}</span>
                   {s.heading}
                 </h2>
                 <div className="space-y-3">

@@ -10,7 +10,7 @@ import Container from '@/components/ui/Container';
 import Logo from './Logo';
 
 const SOCIAL_ICONS = { facebook: FaFacebookF, linkedin: FaLinkedinIn, github: FaGithub, youtube: FaYoutube };
-const linkHover = 'transition-colors hover:text-orange-600 dark:hover:text-orange-400';
+const linkHover = 'transition-colors hover:text-orange-700 dark:hover:text-orange-400';
 
 function FooterLinks({ title, links }) {
   return (
@@ -38,7 +38,7 @@ function FooterLinks({ title, links }) {
 function ContactRow({ icon: Icon, children }) {
   return (
     <div className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-500/10 text-xs text-orange-600 dark:text-orange-400">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-orange-500/10 text-xs text-orange-700 dark:text-orange-400">
         <Icon aria-hidden />
       </span>
       <div className="min-w-0 flex-1 pt-1">{children}</div>

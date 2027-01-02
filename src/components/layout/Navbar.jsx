@@ -72,7 +72,7 @@ export default function Navbar() {
               aria-current={isActive(pathname, link.href) ? 'page' : undefined}
               className={cn(
                 'rounded-md px-2.5 py-2 text-sm font-medium transition-colors xl:px-3.5',
-                isActive(pathname, link.href) ? 'text-orange-600 dark:text-orange-400' : 'text-muted hover:text-ink'
+                isActive(pathname, link.href) ? 'text-orange-700 dark:text-orange-400' : 'text-muted hover:text-ink'
               )}
             >
               {link.label}
@@ -122,7 +122,7 @@ export default function Navbar() {
                   aria-current={isActive(pathname, link.href) ? 'page' : undefined}
                   className={cn(
                     'rounded-lg px-4 py-3.5 text-base font-medium transition-colors',
-                    isActive(pathname, link.href) ? 'bg-orange-500/10 text-orange-600 dark:text-orange-400' : 'text-body hover:bg-line/5'
+                    isActive(pathname, link.href) ? 'bg-orange-500/10 text-orange-700 dark:text-orange-400' : 'text-body hover:bg-line/5'
                   )}
                 >
                   {link.label}

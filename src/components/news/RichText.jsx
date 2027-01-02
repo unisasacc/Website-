@@ -18,7 +18,7 @@ export function Inline({ text }) {
     else if (m[4]) nodes.push(<code key={key} className="rounded bg-line/10 px-1.5 py-0.5 font-mono text-[0.85em] text-orange-700 dark:text-orange-300">{m[4]}</code>);
     else if (m[5]) {
       const href = m[6];
-      const cls = 'font-medium text-orange-600 dark:text-orange-400 underline-offset-4 hover:underline';
+      const cls = 'font-medium text-orange-700 dark:text-orange-400 underline-offset-4 hover:underline';
       nodes.push(
         href.startsWith('/') ? (
           <Link key={key} href={href} className={cls}>{m[5]}</Link>
@@ -94,7 +94,7 @@ export default function RichText({ blocks = [] }) {
           case 'ol': {
             const List = block.type;
             return (
-              <List key={i} className={`my-5 space-y-2.5 pl-6 marker:text-orange-500 ${block.type === 'ul' ? 'list-disc' : 'list-decimal marker:font-semibold'}`}>
+              <List key={i} className={`my-5 space-y-2.5 pl-6 marker:text-orange-700 ${block.type === 'ul' ? 'list-disc' : 'list-decimal marker:font-semibold'}`}>
                 {block.items.map((item, j) => <li key={j} className="pl-1.5"><Inline text={item} /></li>)}
               </List>
             );

@@ -9,6 +9,7 @@ export const metadata = {
 };
 
 // Reads the session on every request — visitors are sent to sign in and come back here
+// Signed-in members only (session check) — always rendered per request.
 export const dynamic = 'force-dynamic';
 
 // Navbar → Club Members: current club members, for any signed-in user (proxy.js also guards it)

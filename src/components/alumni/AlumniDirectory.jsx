@@ -1,6 +1,7 @@
 'use client';
 import { useDeferredValue, useMemo, useState } from 'react';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { FaSearch, FaSlidersH, FaChevronDown, FaChevronUp, FaTimes, FaUserGraduate, FaMapMarkerAlt, FaHandsHelping, FaEnvelope, FaPhoneAlt, FaWhatsapp, FaLock } from 'react-icons/fa';
@@ -45,10 +46,10 @@ function PillSelect({ label, value, onChange, children, className }) {
 
 function Avatar({ person }) {
   if (person.photo) {
-    return <Image unoptimized src={person.photo} alt={person.name} width={64} height={64} className="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-line/10" />;
+    return <SafeImage unoptimized src={cloudinaryThumb(person.photo, 200)} alt={person.name} fallbackLabel={person.name} width={64} height={64} className="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-line/10" />;
   }
   return (
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-line/10 bg-gradient-to-br from-surface-2 to-surface text-xl font-semibold text-orange-600 dark:text-orange-400">
+    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-line/10 bg-gradient-to-br from-surface-2 to-surface text-xl font-semibold text-orange-700 dark:text-orange-400">
       {person.name.charAt(0)}
     </span>
   );
@@ -60,17 +61,17 @@ function ContactRow({ person, signedIn }) {
   const social = SOCIAL.filter(({ key }) => person.links?.[key]);
   const { email, phone } = person.contact || {};
   const chip =
-    'relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-md border border-line/10 text-sm text-body transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-white';
+    'relative z-10 flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md border border-line/10 text-sm text-body transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-white';
   if (!social.length && !email && !phone && !(person.hasContact && !signedIn)) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-line/10 pt-3">
       {social.map(({ key, label, icon: Icon }) => (
-        <a key={key} href={person.links[key]} target="_blank" rel="noopener noreferrer" aria-label={`${person.name} on ${label}`} title={label} className={cn(chip, 'w-8')}>
+        <a key={key} href={person.links[key]} target="_blank" rel="noopener noreferrer" aria-label={`${person.name} on ${label}`} title={label} className={cn(chip, 'w-10')}>
           <Icon aria-hidden />
         </a>
       ))}
       {email && (
-        <a href={`mailto:${email}`} title={email} aria-label={`Email ${person.name}`} className={cn(chip, 'w-8')}>
+        <a href={`mailto:${email}`} title={email} aria-label={`Email ${person.name}`} className={cn(chip, 'w-10')}>
           <FaEnvelope aria-hidden />
         </a>
       )}
@@ -79,13 +80,13 @@ function ContactRow({ person, signedIn }) {
           <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} title={formatPhone(phone)} aria-label={`Call ${person.name}`} className={cn(chip, 'px-2.5 text-xs font-medium')}>
             <FaPhoneAlt aria-hidden className="text-[11px]" /> {formatPhone(phone)}
           </a>
-          <a href={`https://wa.me/${whatsappNumber(phone)}`} target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label={`WhatsApp ${person.name}`} className={cn(chip, 'w-8')}>
+          <a href={`https://wa.me/${whatsappNumber(phone)}`} target="_blank" rel="noopener noreferrer" title="WhatsApp" aria-label={`WhatsApp ${person.name}`} className={cn(chip, 'w-10')}>
             <FaWhatsapp aria-hidden />
           </a>
         </>
       )}
       {person.hasContact && !signedIn && (
-        <Link href="/login?from=%2Falumni" className="relative z-10 inline-flex items-center gap-1.5 text-xs text-subtle hover:text-orange-600 dark:hover:text-orange-400">
+        <Link href="/login?from=%2Falumni" className="relative z-10 inline-flex items-center gap-1.5 text-xs text-subtle hover:text-orange-700 dark:hover:text-orange-400">
           <FaLock aria-hidden className="text-[10px]" /> Sign in for contact
         </Link>
       )}
@@ -95,12 +96,12 @@ function ContactRow({ person, signedIn }) {
 
 export function AlumniCard({ person, signedIn }) {
   return (
-    <div className="group relative flex h-full gap-4 rounded-xl border border-line/10 bg-surface/70 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/60 hover:shadow-[0_0_30px_-10px_rgba(249,115,22,0.6)]">
+    <div className="group relative flex h-full gap-4 rounded-card border border-line/10 bg-surface/70 p-4 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/60 shadow-card hover:shadow-card-hover">
       <Avatar person={person} />
       <div className="min-w-0 flex-1">
-        <h3 className="truncate text-base font-semibold text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">
+        <h3 className="truncate text-base font-semibold text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">
           {person.slug ? (
-            <Link href={`/alumni/${person.slug}`} className="after:absolute after:inset-0 after:rounded-xl focus:outline-none">
+            <Link href={`/alumni/${person.slug}`} className="after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-orange-600 focus-visible:after:ring-offset-2 dark:focus-visible:after:ring-orange-400">
               {person.name}
             </Link>
           ) : (
@@ -109,7 +110,7 @@ export function AlumniCard({ person, signedIn }) {
         </h3>
         <p className="mt-0.5 text-xs leading-snug text-muted">
           <span className="font-medium text-ink-2">{person.role}</span>
-          {person.company && <> <span className="text-orange-500">@</span> {person.company}</>}
+          {person.company && <> <span className="text-orange-700">@</span> {person.company}</>}
         </p>
         {person.location && (
           <p className="mt-1 flex items-center gap-1 truncate text-xs text-subtle">
@@ -119,7 +120,7 @@ export function AlumniCard({ person, signedIn }) {
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           {person.batch && <span className="rounded border border-line/15 px-1.5 py-0.5 text-[10px] font-semibold text-body">{person.batch}</span>}
           {person.featured && (
-            <span className="rounded border border-orange-500/60 bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-orange-600 dark:text-orange-400">
+            <span className="rounded border border-orange-500/60 bg-orange-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 dark:text-orange-400">
               {person.featured}
             </span>
           )}
@@ -194,7 +195,7 @@ export default function AlumniDirectory({ alumni, signedIn = false }) {
             className={cn(
               'inline-flex h-10 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors',
               showFilters || activeFilterCount
-                ? 'border-orange-500/60 bg-orange-500/10 text-orange-600 dark:text-orange-400'
+                ? 'border-orange-500/60 bg-orange-500/10 text-orange-700 dark:text-orange-400'
                 : 'border-line/10 bg-surface text-ink-2 hover:border-orange-500/60'
             )}
           >
@@ -246,7 +247,7 @@ export default function AlumniDirectory({ alumni, signedIn = false }) {
                 <option value="yes">Featured alumni</option>
               </PillSelect>
               {activeFilterCount > 0 && (
-                <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="inline-flex items-center gap-1.5 text-sm text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
+                <button type="button" onClick={() => setFilters(EMPTY_FILTERS)} className="inline-flex items-center gap-1.5 text-sm text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
                   <FaTimes aria-hidden /> Clear filters
                 </button>
               )}
@@ -281,9 +282,9 @@ export default function AlumniDirectory({ alumni, signedIn = false }) {
         </motion.ul>
       ) : (
         <div className="mt-6 flex flex-col items-center rounded-xl border border-dashed border-line/15 py-16 text-center">
-          <FaUserGraduate className="text-4xl text-orange-500/70" aria-hidden />
+          <FaUserGraduate className="text-4xl text-orange-700/70" aria-hidden />
           <p className="mt-4 text-body">No alumni match your search.</p>
-          <button type="button" onClick={clearAll} className="mt-3 text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
+          <button type="button" onClick={clearAll} className="mt-3 text-sm font-medium text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">
             Clear search &amp; filters
           </button>
         </div>

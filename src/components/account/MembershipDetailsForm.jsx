@@ -80,7 +80,7 @@ export default function MembershipDetailsForm({ onSaved }) {
       <Card title="Membership details">
         <p className="mb-4 text-sm text-muted">The details you gave on the Join form. Keep them up to date — the club uses them for events, T-shirts and contacting you.</p>
         <dl className="mb-5 grid gap-3 rounded-lg border border-line/10 bg-canvas/60 p-3 text-sm sm:grid-cols-3">
-          <div><dt className="text-xs text-subtle">Member ID</dt><dd className="font-mono font-semibold text-orange-600 dark:text-orange-400">{values.memberId || '—'}</dd></div>
+          <div><dt className="text-xs text-subtle">Member ID</dt><dd className="font-mono font-semibold text-orange-700 dark:text-orange-400">{values.memberId || '—'}</dd></div>
           <div><dt className="text-xs text-subtle">Student ID</dt><dd className="font-mono text-ink">{formatStudentId(values.studentId) || '—'}</dd></div>
           <div className="min-w-0"><dt className="text-xs text-subtle">Email (sign-in)</dt><dd className="truncate text-ink" title={values.personalEmail}>{values.personalEmail}</dd></div>
           <p className="text-xs text-subtle sm:col-span-3">Ask an admin if your Student ID, email or gender needs to change.</p>

@@ -77,7 +77,7 @@ function AddCertificates({ eventId, types, onAdded }) {
   };
 
   return (
-    <Card title={<span className="flex items-center gap-2"><FaPlus className="text-orange-500" aria-hidden /> Add certificates</span>}>
+    <Card title={<span className="flex items-center gap-2"><FaPlus className="text-orange-700" aria-hidden /> Add certificates</span>}>
       <form onSubmit={submit} className="space-y-4">
         <div>
           <p className="mb-2 text-sm font-medium text-body">Certificate for</p>
@@ -188,7 +188,7 @@ function SignersEditor({ event, options, onSaved }) {
   const onBlur = () => save(rows);
 
   return (
-    <Card title={<span className="flex items-center gap-2"><FaSignature className="text-orange-500" aria-hidden /> Signed by</span>}>
+    <Card title={<span className="flex items-center gap-2"><FaSignature className="text-orange-700" aria-hidden /> Signed by</span>}>
       {!rows.length && <p className="mb-3 text-sm text-subtle">No signers — the certificates print without signatures.</p>}
       <ul className="space-y-3">
         {rows.map((row, i) => (

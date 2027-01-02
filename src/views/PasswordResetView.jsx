@@ -13,7 +13,7 @@ const Notice = ({ children }) =>
 const signInFooter = (
   <>
     Remembered it?{' '}
-    <Link href="/login" className="font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Sign in</Link>
+    <Link href="/login" className="font-semibold text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Sign in</Link>
   </>
 );
 

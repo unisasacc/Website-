@@ -14,6 +14,7 @@ import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
 import DriveSettings from './DriveSettings';
+import { toast } from '@/lib/toast';
 import ImageStorageSettings from './ImageStorageSettings';
 
 const PINNED_ZONES = ['Asia/Dhaka', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Europe/London', 'America/New_York', 'UTC'];
@@ -39,9 +40,9 @@ function useClock(timeZone) {
   return now;
 }
 
-function Section({ icon: Icon, title, description, children, footer }) {
+function Section({ id, icon: Icon, title, description, children, footer }) {
   return (
-    <Card className="p-0">
+    <Card className="scroll-mt-24 p-0" {...(id ? { id } : {})}>
       <div className="flex items-start gap-3 border-b border-line/10 px-5 py-4">
         <span className="rounded-lg bg-primary-50 p-2.5 text-primary-600 dark:bg-primary-500/15 dark:text-primary-300"><Icon /></span>
         <div>
@@ -87,9 +88,12 @@ function useSettingForm(key) {
       loaded.setData(res.data.data);
       setDraft(null);
       setStatus({ type: 'success', message: 'Saved.' });
+      toast.success('Settings saved.');
       return res.data.data;
     } catch (err) {
-      setStatus({ type: 'error', message: apiError(err, 'Could not save.') });
+      const message = apiError(err, 'Could not save.');
+      setStatus({ type: 'error', message });
+      toast.error(message);
       return null;
     } finally {
       setSaving(false);
@@ -147,6 +151,7 @@ function ContactSettings() {
 
   return (
     <Section
+      id="contact"
       icon={FaAddressCard}
       title="Contact details"
       description="Shown on the Contact page, the home page, the footer, the legal pages and in emails. Changes appear right away."
@@ -220,6 +225,7 @@ function EmailSettings() {
 
   return (
     <Section
+      id="email"
       icon={FaEnvelopeOpenText}
       title="Email"
       description="Mail server used for join-request, approval and contact-form emails."
@@ -300,6 +306,30 @@ export default function SettingsView() {
     <>
       <PageTitle title="Settings" description="Site-wide options for the website and the club." />
 
+      <nav aria-label="Settings sections" className="sticky top-16 z-20 -mx-1 mb-6 overflow-x-auto bg-canvas/95 px-1 py-2 backdrop-blur lg:top-0">
+        <div className="flex gap-2">
+          {[
+            can('settings.view') && ['#contact', 'Contact details'],
+            can('settings.view') && ['#timezone-settings', 'Timezone'],
+            can('settings.view') && ['#registration', 'Registration'],
+            can('email.view') && ['#email', 'Email'],
+            can('imageStorage.view') && ['#image-storage', 'Image storage'],
+            can('drive.view') && ['#google-drive', 'Google Drive'],
+            ['#appearance', 'Appearance'],
+          ]
+            .filter(Boolean)
+            .map(([href, label]) => (
+              <a
+                key={href}
+                href={href}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-line/15 bg-surface px-4 text-sm font-medium text-body transition-colors hover:border-orange-500/60 hover:text-ink"
+              >
+                {label}
+              </a>
+            ))}
+        </div>
+      </nav>
+
       <div className="grid gap-6 xl:grid-cols-2">
         {can('settings.view') && (
         <div className="xl:col-span-2">
@@ -309,6 +339,7 @@ export default function SettingsView() {
 
         {can('settings.view') && (<>
         <Section
+          id="timezone-settings"
           icon={FaClock}
           title="Timezone"
           description="Used for every date and time on the site and dashboard, and to decide which events are upcoming."
@@ -345,6 +376,7 @@ export default function SettingsView() {
         </Section>
 
         <Section
+          id="registration"
           icon={FaUserPlus}
           title="Club member registration"
           description="Turn the membership form on the Join page on or off."
@@ -401,7 +433,7 @@ export default function SettingsView() {
         </div>
         )}
 
-        <Section icon={FaPalette} title="Appearance" description="Light, dark or follow the device. Saved in this browser for each visitor.">
+        <Section id="appearance" icon={FaPalette} title="Appearance" description="Light, dark or follow the device. Saved in this browser for each visitor.">
           <ThemeToggle variant="row" />
           <p className="mt-3 text-xs text-subtle">Visitors switch the theme with the sun / moon button in the site header.</p>
         </Section>

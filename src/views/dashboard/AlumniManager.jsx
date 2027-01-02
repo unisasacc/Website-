@@ -260,7 +260,7 @@ export default function AlumniManager() {
       render: (a) => (
         <div>
           <p className="font-medium text-ink">{a.name}</p>
-          {a.alumniId && <p className="font-mono text-xs font-semibold text-orange-600 dark:text-orange-400">{a.alumniId}</p>}
+          {a.alumniId && <p className="font-mono text-xs font-semibold text-orange-700 dark:text-orange-400">{a.alumniId}</p>}
           <p className="text-xs text-subtle">{a.user ? `Account: ${a.user.email}` : 'No login (added by admin)'}</p>
           {a.approved && a.slug && (
             <a href={`/alumni/${a.slug}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="text-xs text-primary-600 hover:underline dark:text-primary-400">

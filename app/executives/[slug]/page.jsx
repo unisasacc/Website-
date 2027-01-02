@@ -14,7 +14,10 @@ import RoleIcon from '@/components/executives/RoleIcon';
 import { Counter, MotionRoot, Reveal, Stagger, StaggerItem } from '@/components/home/motion';
 
 // Reads MongoDB on every request so dashboard edits show up immediately
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
@@ -67,7 +70,7 @@ export default async function Page({ params, searchParams }) {
         [FaUniversity, 'School', person.school],
         [FaBuilding, 'Office', person.office],
         [FaPhoneAlt, 'Office phone', person.officePhone],
-        [FaEnvelope, 'Email', person.links?.email && <a href={`mailto:${person.links.email}`} className="hover:text-orange-600 dark:hover:text-orange-400">{person.links.email}</a>],
+        [FaEnvelope, 'Email', person.links?.email && <a href={`mailto:${person.links.email}`} className="hover:text-orange-700 dark:hover:text-orange-400">{person.links.email}</a>],
       ].filter(([, , value]) => value)
     : [];
 
@@ -109,7 +112,7 @@ export default async function Page({ params, searchParams }) {
               <h1 className="text-3xl font-extrabold text-ink md:text-4xl">{person.name}</h1>
               {latest && (
                 <p className="mt-2 text-lg text-ink-2 md:text-xl">
-                  <span className="text-orange-600 dark:text-orange-400">{latest.role}</span>, {siteConfig.name} {latest.year}
+                  <span className="text-orange-700 dark:text-orange-400">{latest.role}</span>, {siteConfig.name} {latest.year}
                 </p>
               )}
               <p className="mt-1 text-sm text-muted">{details.join(' · ')}</p>
@@ -121,7 +124,7 @@ export default async function Page({ params, searchParams }) {
             <Reveal className="mt-10 grid gap-3 rounded-2xl border border-line/10 bg-surface/70 p-5 sm:grid-cols-2 lg:grid-cols-3">
               {facultyFacts.map(([Icon, label, value]) => (
                 <div key={label} className="flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400"><Icon aria-hidden /></span>
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-400"><Icon aria-hidden /></span>
                   <div className="min-w-0">
                     <p className="text-xs text-subtle">{label}</p>
                     <p className="break-words text-sm font-medium text-ink-2">{value}</p>
@@ -141,7 +144,7 @@ export default async function Page({ params, searchParams }) {
                   <div className="flex items-start justify-between gap-4 rounded-xl border border-line/10 bg-surface/70 p-5 transition-colors hover:border-orange-500/60">
                     <div>
                       <h3 className="flex items-center gap-2 text-lg font-semibold text-ink">
-                        <RoleIcon role={pos.role} className="text-orange-500" /> {pos.role}
+                        <RoleIcon role={pos.role} className="text-orange-700" /> {pos.role}
                       </h3>
                       <p className="mt-2 text-sm text-muted">
                         <span className="font-semibold text-body">Year:</span> {pos.year}
@@ -167,7 +170,7 @@ export default async function Page({ params, searchParams }) {
             {stats.map((stat) => (
               <StaggerItem key={stat.label}>
                 <div className="rounded-xl border border-line/10 bg-surface/70 p-6 text-center">
-                  <p className="text-3xl font-bold text-orange-600 dark:text-orange-400">
+                  <p className="text-3xl font-bold text-orange-700 dark:text-orange-400">
                     <Counter value={stat.value} />
                   </p>
                   <p className="mt-1 text-sm text-muted">{stat.label}</p>

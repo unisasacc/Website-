@@ -57,10 +57,10 @@ export default function LoginView() {
       footer={
         <>
           New here?{' '}
-          <Link href={registerHref} className="font-semibold text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Create an account</Link>
+          <Link href={registerHref} className="font-semibold text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Create an account</Link>
           <Link
             href="/join"
-            className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-lg border border-orange-500/40 px-4 py-2 text-sm font-semibold text-orange-600 transition-colors hover:bg-orange-500/10 dark:text-orange-400"
+            className="mx-auto mt-4 flex w-fit items-center gap-2 rounded-lg border border-orange-500/40 px-4 py-2 text-sm font-semibold text-orange-700 transition-colors hover:bg-orange-500/10 dark:text-orange-400"
           >
             <FaUserPlus aria-hidden /> Want to become a club member? Join Us
           </Link>
@@ -87,7 +87,7 @@ export default function LoginView() {
         <AuthInput label="Email" name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <AuthInput label="Password" name="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <p className="-mt-2 text-right text-sm">
-          <Link href="/forgot-password" className="font-medium text-orange-600 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Forgot your password?</Link>
+          <Link href="/forgot-password" className="font-medium text-orange-700 dark:text-orange-400 hover:text-orange-700 dark:hover:text-orange-300">Forgot your password?</Link>
         </p>
         <div>
           <span className="mb-1.5 block text-sm font-medium text-body">Security check</span>
@@ -103,7 +103,7 @@ export default function LoginView() {
               onClick={loadCaptcha}
               aria-label="New question"
               title="New question"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line/10 text-muted transition-colors hover:border-orange-500/50 hover:text-orange-600 dark:hover:text-orange-400"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-line/10 text-muted transition-colors hover:border-orange-500/50 hover:text-orange-700 dark:hover:text-orange-400"
             >
               <FaSyncAlt aria-hidden />
             </button>

@@ -88,7 +88,7 @@ function CertCard({ icon: Icon, title, badge, lines, code, pdfUrl, verifyUrl }) 
   return (
     <div className="flex flex-col rounded-xl border border-line/10 bg-surface p-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-600 dark:text-orange-400"><Icon aria-hidden /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-700 dark:text-orange-400"><Icon aria-hidden /></span>
         <div className="min-w-0">
           <p className="font-semibold text-ink">{title}</p>
           {badge && <span className="mt-1 inline-block rounded-full bg-orange-500/10 px-2 py-0.5 text-xs font-medium text-orange-700 dark:text-orange-300">{badge}</span>}
@@ -97,13 +97,13 @@ function CertCard({ icon: Icon, title, badge, lines, code, pdfUrl, verifyUrl }) 
         </div>
       </div>
       <div className="mt-auto flex flex-wrap gap-4 pt-4 text-sm font-medium">
-        <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-orange-600 hover:underline dark:text-orange-400">
+        <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-orange-700 hover:underline dark:text-orange-400">
           <FaFilePdf aria-hidden /> View
         </a>
-        <a href={`${pdfUrl}?download=1`} className="inline-flex items-center gap-1.5 text-muted hover:text-orange-600 dark:hover:text-orange-400">
+        <a href={`${pdfUrl}?download=1`} className="inline-flex items-center gap-1.5 text-muted hover:text-orange-700 dark:hover:text-orange-400">
           <FaDownload aria-hidden /> Download PDF
         </a>
-        <Link href={verifyUrl} className="inline-flex items-center gap-1.5 text-muted hover:text-orange-600 dark:hover:text-orange-400">
+        <Link href={verifyUrl} className="inline-flex items-center gap-1.5 text-muted hover:text-orange-700 dark:hover:text-orange-400">
           <FaCheckCircle aria-hidden /> Verify page
         </Link>
       </div>
@@ -118,7 +118,7 @@ function MemberCard({ card }) {
         {/* eslint-disable-next-line @next/next/no-img-element -- generated per user, not optimisable */}
         <img src="/api/membership/card" alt={`Membership card of ${card.name}`} width={1080} height={1350} className="mx-auto w-full max-w-[220px] rounded-lg border border-line/10 shadow-md" />
         <div className="flex flex-col justify-center">
-          <p className="flex items-center gap-2 text-lg font-semibold text-ink"><FaIdBadge className="text-orange-500" aria-hidden /> Membership card</p>
+          <p className="flex items-center gap-2 text-lg font-semibold text-ink"><FaIdBadge className="text-orange-700" aria-hidden /> Membership card</p>
           <p className="mt-1 text-sm text-muted">
             Your club membership card with your photo and Member ID. Download it as a picture and share it on Facebook, Instagram or anywhere else.
           </p>

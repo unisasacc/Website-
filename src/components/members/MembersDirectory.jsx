@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { cloudinaryThumb } from '@/lib/image-url';
 import { FaUsers, FaMale, FaFemale, FaPhoneAlt, FaWhatsapp, FaEnvelope, FaFacebookF, FaLock, FaSearch, FaTint } from 'react-icons/fa';
 import { api, apiSecure, apiError } from '@/lib/api-client';
 import { cn, formatDate, formatPhone } from '@/lib/utils';
@@ -50,7 +51,7 @@ const whatsapp = (phone) => phone.replace(/\D/g, '').replace(/^0(?=1)/, '880');
 function Avatar({ member, size = 'h-12 w-12 text-base' }) {
   if (member.photo) {
     // eslint-disable-next-line @next/next/no-img-element -- member-supplied photo URL
-    return <img src={member.photo} alt="" className={cn('shrink-0 rounded-full object-cover', size)} />;
+    return <img src={cloudinaryThumb(member.photo, 200)} loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} alt="" className={cn('shrink-0 rounded-full object-cover', size)} />;
   }
   return (
     <span
@@ -129,7 +130,7 @@ function MemberCard({ m, onOpen }) {
             {m.studentId && ` · ID ${formatStudentId(m.studentId)}`}
           </p>
           <p className="truncate text-xs text-subtle">{m.department}</p>
-          {m.memberId && <p className="mt-0.5 font-mono text-[11px] font-semibold text-orange-600 dark:text-orange-400">{m.memberId}</p>}
+          {m.memberId && <p className="mt-0.5 font-mono text-[11px] font-semibold text-orange-700 dark:text-orange-400">{m.memberId}</p>}
         </div>
       </div>
       <div className="mt-2"><Badges m={m} /></div>
@@ -141,7 +142,7 @@ function MemberCard({ m, onOpen }) {
 function Section({ title, children }) {
   return (
     <section>
-      <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">{title}</h4>
+      <h4 className="mb-2 text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">{title}</h4>
       {children}
     </section>
   );
@@ -164,7 +165,7 @@ function MemberPopup({ m, onClose }) {
           <Avatar member={m} size="h-24 w-24 text-3xl" />
           <div className="min-w-0">
             <p className="text-xl font-bold text-ink">{m.name}</p>
-            {m.memberId && <p className="font-mono text-sm font-semibold text-orange-600 dark:text-orange-400">{m.memberId}</p>}
+            {m.memberId && <p className="font-mono text-sm font-semibold text-orange-700 dark:text-orange-400">{m.memberId}</p>}
             <div className="mt-2 flex justify-center sm:justify-start"><Badges m={m} /></div>
           </div>
         </div>

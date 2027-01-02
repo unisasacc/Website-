@@ -12,7 +12,7 @@ export default function Pagination({ page, pageCount, onChange }) {
           type="button"
           onClick={() => onChange(page - 1)}
           disabled={page <= 1}
-          className="rounded-md border border-line/10 p-1.5 hover:bg-line/5 disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-md border border-line/10 hover:bg-line/5 disabled:opacity-40"
           aria-label="Previous page"
         >
           <MdNavigateBefore size={18} />
@@ -21,7 +21,7 @@ export default function Pagination({ page, pageCount, onChange }) {
           type="button"
           onClick={() => onChange(page + 1)}
           disabled={page >= pageCount}
-          className="rounded-md border border-line/10 p-1.5 hover:bg-line/5 disabled:opacity-40"
+          className="flex h-10 w-10 items-center justify-center rounded-md border border-line/10 hover:bg-line/5 disabled:opacity-40"
           aria-label="Next page"
         >
           <MdNavigateNext size={18} />

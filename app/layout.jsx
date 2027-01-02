@@ -56,8 +56,10 @@ export const viewport = {
   ],
 };
 
-// Every page reads the site settings (timezone, contact details for the footer) per request, so changes apply immediately
-export const dynamic = 'force-dynamic';
+// Site settings (timezone, footer contact details) are cached in-process for 60 s;
+// ISR with the same window lets public pages be served from cache and refreshed
+// in the background instead of rendering on every request.
+export const revalidate = 60;
 
 // Applies the saved theme (or the system preference) before first paint — no light/dark flash
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;

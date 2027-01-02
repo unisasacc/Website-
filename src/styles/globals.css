@@ -13,8 +13,8 @@
     --ink-2: 31 41 55;
     --body: 55 65 81;
     --muted: 75 85 99;
-    --subtle: 107 114 128;
-    --faint: 156 163 175;
+    --subtle: 92 100 112;
+    --faint: 100 108 120;
     --line: 17 24 39;
     color-scheme: light;
   }
@@ -27,9 +27,9 @@
     --ink: 255 255 255;
     --ink-2: 229 229 229;
     --body: 212 212 212;
-    --muted: 163 163 163;
-    --subtle: 115 115 115;
-    --faint: 82 82 82;
+    --muted: 180 180 180;
+    --subtle: 163 163 163;
+    --faint: 148 148 148;
     --line: 255 255 255;
     color-scheme: dark;
   }
@@ -64,6 +64,27 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-bold text-ink;
   }
+
+  /* One visible keyboard-focus ring everywhere (links, cards, buttons, inputs).
+     Components that suppress the outline must provide their own ring. */
+  :focus-visible {
+    outline: 2px solid #ea580c;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #fb923c;
+  }
+
+  /* Respect reduced-motion for CSS animations/transitions site-wide
+     (Motion components already opt in via MotionConfig reducedMotion="user"). */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /* Rich text (Word-like editor output) — public post body + dashboard editor share these styles */
@@ -75,7 +96,7 @@
   .rich-html h3 { margin: 2rem 0 0.75rem; font-size: 1.125rem; line-height: 1.4; }
   .rich-html h4 { margin: 1.5rem 0 0.5rem; font-size: 1rem; }
   .rich-html strong, .rich-html b { font-weight: 600; color: rgb(var(--ink)); }
-  .rich-html a { font-weight: 500; color: #ea580c; text-underline-offset: 4px; }
+  .rich-html a { font-weight: 500; color: #c2410c; text-underline-offset: 4px; }
   .rich-html a:hover { text-decoration: underline; }
   .dark .rich-html a { color: #fb923c; }
   .rich-html ul, .rich-html ol { margin: 1.25rem 0; padding-left: 1.5rem; }

@@ -9,6 +9,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
+import { toast } from '@/lib/toast';
 
 const TEXT_FIELDS = [
   { name: 'title', label: 'Heading', placeholder: 'About' },
@@ -63,8 +64,11 @@ export default function AboutEditor() {
       const res = await apiSecure.put('/settings/about', values);
       setValues(res.data.data);
       setStatus({ type: 'success', message: 'About page saved — it is live now.' });
+      toast.success('About page saved — it is live now.');
     } catch (err) {
-      setStatus({ type: 'error', message: apiError(err, 'Could not save.') });
+      const message = apiError(err, 'Could not save.');
+      setStatus({ type: 'error', message });
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -93,7 +97,7 @@ export default function AboutEditor() {
         </Card>
         <Card title="Numbers">
           <ListEditor items={values.stats} onChange={(stats) => setValues((s) => ({ ...s, stats }))} columns={STAT_COLUMNS} addLabel="Add number" max={8} disabled={saving} />
-          <p className="mt-2 text-xs text-subtle">Numbers like “500+” count up when they scroll into view.</p>
+          <p className="mt-2 text-xs text-subtle">These five numbers (Active Members, Events Organized, Student Projects, Workshops, Since) are shown on both the home page and this About page, in that order. “500+” counts up when it scrolls into view; the final value is what search engines and no-JS visitors see.</p>
         </Card>
         <Card title="Our Journey (timeline)">
           <ListEditor items={values.timeline} onChange={(timeline) => setValues((s) => ({ ...s, timeline }))} columns={TIMELINE_COLUMNS} addLabel="Add milestone" max={40} disabled={saving} />

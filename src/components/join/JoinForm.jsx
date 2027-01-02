@@ -22,9 +22,9 @@ function Field({ label, icon: Icon, name, optional, children, className }) {
   return (
     <label htmlFor={name} className={cn('block', className)}>
       <span className="mb-1.5 flex items-center gap-2 text-sm font-medium text-ink-2">
-        {Icon && <Icon className="text-xs text-orange-500" aria-hidden />}
+        {Icon && <Icon className="text-xs text-orange-700" aria-hidden />}
         {label}
-        {optional ? <span className="text-xs font-normal text-subtle">(optional)</span> : <span className="text-orange-500">*</span>}
+        {optional ? <span className="text-xs font-normal text-subtle">(optional)</span> : <span className="text-orange-700">*</span>}
       </span>
       {children}
     </label>
@@ -262,7 +262,7 @@ export default function JoinForm({ settings, methods = [] }) {
 
       <fieldset disabled={closed || submitting} className="space-y-8">
         <section>
-          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Personal details</h2>
+          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Personal details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="First Name" icon={FaUser} name="firstName"><TextInput name="firstName" placeholder="Enter your first name" autoComplete="given-name" /></Field>
             <Field label="Last Name" icon={FaUser} name="lastName"><TextInput name="lastName" placeholder="Enter your last name" autoComplete="family-name" /></Field>
@@ -309,7 +309,7 @@ export default function JoinForm({ settings, methods = [] }) {
         </section>
 
         <section>
-          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Academic details</h2>
+          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Academic details</h2>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Student ID" icon={FaIdCard} name="studentId">
               <TextInput
@@ -330,7 +330,7 @@ export default function JoinForm({ settings, methods = [] }) {
         </section>
 
         <section>
-          <h2 className="mb-1 text-sm font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Your member account</h2>
+          <h2 className="mb-1 text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Your member account</h2>
           <p className="mb-4 text-sm text-muted">
             Choose a password for the website. You can sign in and update your profile once your membership is approved — we will email you.
             Already have an account? Use the same email and that account’s password.
@@ -345,7 +345,7 @@ export default function JoinForm({ settings, methods = [] }) {
             </Field>
           </div>
           <button type="button" onClick={() => setShowGenerator(true)} className="mt-3 inline-flex items-center gap-2 rounded-lg border border-line/15 px-3.5 py-2 text-sm font-medium text-body hover:border-orange-500/60 hover:text-ink">
-            <FaKey className="text-orange-500" aria-hidden /> Generate password
+            <FaKey className="text-orange-700" aria-hidden /> Generate password
           </button>
           <PasswordGenerator
             key={showGenerator ? 'open' : 'closed'}
@@ -361,7 +361,7 @@ export default function JoinForm({ settings, methods = [] }) {
         </section>
 
         <section>
-          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Membership fee</h2>
+          <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Membership fee</h2>
           {!methods.length ? (
             <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200">
               <FaExclamationTriangle className="mr-2 inline" aria-hidden />
@@ -370,7 +370,7 @@ export default function JoinForm({ settings, methods = [] }) {
           ) : (
             <>
               <p className="mb-3 text-sm text-body">
-                Amount: <span className="font-bold text-orange-600 dark:text-orange-400">{settings.fee} BDT</span>
+                Amount: <span className="font-bold text-orange-700 dark:text-orange-400">{settings.fee} BDT</span>
                 {settings.reference && <span className="ml-2 text-xs text-muted">· Reference: {settings.reference}</span>}
               </p>
               {/* Pick a method: one tile per method switched on for joining fees */}
@@ -407,7 +407,7 @@ export default function JoinForm({ settings, methods = [] }) {
 
         <section>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-sm font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">
+            <h2 className="text-sm font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">
               Soft skills <span className="ml-1 text-xs font-normal normal-case tracking-normal text-subtle">(optional)</span>
             </h2>
             <p className={cn('text-sm font-medium', skills.length >= MAX_SOFT_SKILLS ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted')}>

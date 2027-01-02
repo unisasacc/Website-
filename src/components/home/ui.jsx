@@ -1,4 +1,5 @@
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
 
@@ -16,7 +17,7 @@ export function HomeHeading({ children, className }) {
 const BUTTON_VARIANTS = {
   red: 'bg-red-600 text-white shadow-lg shadow-red-900/40 hover:bg-red-500',
   orange: 'bg-orange-500 text-white shadow-lg shadow-orange-900/40 hover:bg-orange-400',
-  outline: 'border border-orange-500/70 text-orange-600 dark:text-orange-400 hover:bg-orange-500 hover:text-white',
+  outline: 'border border-orange-500/70 text-orange-700 dark:text-orange-400 hover:bg-orange-500 hover:text-white',
 };
 
 export function HomeButton({ href, variant = 'orange', className, children }) {
@@ -41,7 +42,7 @@ export function Panel({ children, className }) {
   return (
     <div
       className={cn(
-        'h-full rounded-xl border border-line/10 bg-surface/70 transition-colors duration-300 hover:border-orange-500/60 hover:shadow-[0_0_30px_-10px_rgba(249,115,22,0.6)]',
+        'h-full rounded-card border border-line/10 bg-surface/70 shadow-card transition-colors duration-300 hover:border-orange-500/60 hover:shadow-card-hover',
         className
       )}
     >
@@ -54,7 +55,7 @@ export function IconBadge({ icon: Icon, className, size = 'md' }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center rounded-full border border-orange-500/50 bg-orange-500/10 text-orange-600 dark:text-orange-400',
+        'inline-flex items-center justify-center rounded-full border border-orange-500/50 bg-orange-500/10 text-orange-700 dark:text-orange-400',
         size === 'lg' ? 'h-14 w-14 text-2xl' : 'h-11 w-11 text-lg',
         className
       )}
@@ -77,7 +78,7 @@ export function DateBadge({ day, month }) {
 export function CoverImage({ src, alt, className, sizes = '(min-width: 1024px) 25vw, 50vw' }) {
   return (
     <div className={cn('group relative overflow-hidden', className)}>
-      <Image src={src} alt={alt} fill sizes={sizes} unoptimized={/^https?:/.test(src) && !src.includes('images.unsplash.com')} className="object-cover transition-transform duration-700 group-hover:scale-110" />
+      <SafeImage src={cloudinaryThumb(src, 800)} alt={alt} fill sizes={sizes} unoptimized={/^https?:/.test(src || '') && !src.includes('images.unsplash.com')} className="object-cover transition-transform duration-700 group-hover:scale-110" />
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
     </div>
   );

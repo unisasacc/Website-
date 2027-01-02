@@ -287,7 +287,7 @@ export default function PaymentsManager() {
           <>
             Every amount received: joining fees, membership renewals and alumni donations. Renewal fee is{' '}
             <span className="font-semibold">{settings.data ? `${bdt(renewFee)} / year` : '…'}</span> (change it in Membership → Registration settings).
-            Accepted methods: <a href="/dashboard/payment-methods" className="font-semibold text-orange-600 hover:underline dark:text-orange-400">Payment Methods</a>.
+            Accepted methods: <a href="/dashboard/payment-methods" className="font-semibold text-orange-700 hover:underline dark:text-orange-400">Payment Methods</a>.
           </>
         }
         actions={
@@ -307,7 +307,7 @@ export default function PaymentsManager() {
 
       {s?.draft?.count > 0 && (
         <button type="button" onClick={() => setStatus('draft')} className="mb-4 flex w-full items-center gap-2 rounded-lg border border-line/15 bg-surface-2 px-4 py-3 text-left text-sm text-body">
-          <FaHandHoldingHeart aria-hidden className="text-orange-500" /> {s.draft.count} donation{s.draft.count > 1 ? 's were' : ' was'} started but not completed ({bdt(s.draft.amount)}) — the donors get reminder emails. Show them →
+          <FaHandHoldingHeart aria-hidden className="text-orange-700" /> {s.draft.count} donation{s.draft.count > 1 ? 's were' : ' was'} started but not completed ({bdt(s.draft.amount)}) — the donors get reminder emails. Show them →
         </button>
       )}
 

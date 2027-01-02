@@ -10,7 +10,10 @@ export const metadata = {
 };
 
 // Reads the PDF links from Dashboard → Settings → Constitution on every request
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 // Navbar → Constitution: the visitor picks Bangla or English; each opens that PDF. A language without a link is hidden.
 const VERSIONS = [
@@ -52,7 +55,7 @@ export default async function Page() {
         <div className={versions.length > 1 ? 'grid gap-5 sm:grid-cols-2' : 'mx-auto grid max-w-sm gap-5'}>
           {versions.map((v) => (
             <div key={v.lang} lang={v.lang} className="flex flex-col rounded-2xl border border-line/10 bg-surface p-6 text-center shadow-sm transition hover:border-orange-500/40 hover:shadow-md">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-orange-500/10 text-2xl text-orange-600 dark:text-orange-400">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-xl bg-orange-500/10 text-2xl text-orange-700 dark:text-orange-400">
                 <FaBookOpen aria-hidden />
               </span>
               <p className="mt-4 text-2xl font-bold text-ink">{v.label}</p>

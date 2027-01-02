@@ -53,11 +53,11 @@ function ProjectPopup({ project, onClose }) {
 
             {members.length > 0 && (
               <div>
-                <p className="mb-2 text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Project completed by</p>
+                <p className="mb-2 text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Project completed by</p>
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {members.map((m, i) => (
                     <li key={`${i}-${m.name}`} className="flex items-center gap-3 rounded-lg border border-line/10 bg-canvas/60 px-3 py-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-400">
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-400">
                         <FaUserGraduate aria-hidden />
                       </span>
                       <span className="min-w-0">
@@ -96,7 +96,7 @@ export default function ProjectShowcase({ projects }) {
             <button type="button" onClick={() => setOpen(project)} className="group block h-full w-full text-left" aria-haspopup="dialog">
               <Panel className="h-full overflow-hidden transition-colors group-hover:border-orange-500/60">
                 <CoverImage src={project.image} alt={project.title} sizes="(min-width: 1024px) 20vw, 50vw" className="aspect-[4/3]" />
-                <p className="p-3 text-center text-sm font-medium text-ink-2 transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{project.title}</p>
+                <p className="p-3 text-center text-sm font-medium text-ink-2 transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{project.title}</p>
               </Panel>
             </button>
           </StaggerItem>

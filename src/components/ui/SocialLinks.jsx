@@ -17,7 +17,7 @@ export default function SocialLinks({ links = {}, name, exclude = [], className 
             {...(!isEmail && { target: '_blank', rel: 'noopener noreferrer' })}
             aria-label={`${name} — ${label}`}
             title={label}
-            className="flex h-9 w-9 items-center justify-center rounded-md border border-line/10 text-body transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-md border border-line/10 text-body transition-colors hover:border-orange-500 hover:bg-orange-500 hover:text-white"
           >
             <Icon aria-hidden />
           </a>

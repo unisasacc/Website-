@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { MotionConfig, animate, motion, useInView } from 'motion/react';
+import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'motion/react';
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -54,22 +54,28 @@ export function StaggerItem({ children, className }) {
   );
 }
 
-// Counts up from 0 to `value` when scrolled into view.
+// Server/no-JS render shows the FINAL value (500+, 2024, …). After mount, when
+// scrolled into view, it counts up from `from` — unless the visitor prefers
+// reduced motion, in which case the final value simply stays.
 export function Counter({ value, suffix = '', from = 0 }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true });
-  const [display, setDisplay] = useState(from);
+  const reduceMotion = useReducedMotion();
+  const [display, setDisplay] = useState(value);
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView || reduceMotion) return undefined;
+    setDisplay(from);
     const controls = animate(from, value, { duration: 1.6, ease: 'easeOut', onUpdate: (v) => setDisplay(Math.round(v)) });
     return () => controls.stop();
-  }, [inView, value, from]);
+  }, [inView, value, from, reduceMotion]);
 
   return (
-    <span ref={ref}>
-      {display}
-      {suffix}
+    <span ref={ref} aria-label={`${value}${suffix}`}>
+      <span aria-hidden>
+        {display}
+        {suffix}
+      </span>
     </span>
   );
 }

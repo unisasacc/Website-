@@ -402,7 +402,7 @@ export default function MembershipManager() {
       render: (a) => (
         <div>
           <p>{formatStudentId(a.studentId)}</p>
-          {a.memberId && <p className="text-orange-600 dark:text-orange-400">{a.memberId}</p>}
+          {a.memberId && <p className="text-orange-700 dark:text-orange-400">{a.memberId}</p>}
         </div>
       ),
       className: 'whitespace-nowrap font-mono text-xs',

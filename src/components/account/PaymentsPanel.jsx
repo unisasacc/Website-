@@ -147,7 +147,7 @@ export default function PaymentsPanel() {
         (data.membership ? (
           <>
             <MembershipCard membership={data.membership} pendingRenewal={data.pendingRenewal} />
-            <Card title={<span className="flex items-center gap-2"><FaRedo className="text-orange-500" aria-hidden /> Renew membership</span>}>
+            <Card title={<span className="flex items-center gap-2"><FaRedo className="text-orange-700" aria-hidden /> Renew membership</span>}>
               <p className="mb-4 text-sm text-muted">
                 Renew for 1 to 3 years ({bdt(data.pay.renewFee)} per year). The new years are added after your current end date — or from today if it has expired.
               </p>
@@ -159,7 +159,7 @@ export default function PaymentsPanel() {
         ))}
 
       {data.role === 'alumni' && (
-        <Card title={<span className="flex items-center gap-2"><FaHandHoldingHeart className="text-orange-500" aria-hidden /> Support the club</span>}>
+        <Card title={<span className="flex items-center gap-2"><FaHandHoldingHeart className="text-orange-700" aria-hidden /> Support the club</span>}>
           <p className="mb-4 text-sm text-muted">Your donation helps current students with contests, workshops and events. Every amount is recorded and confirmed by the committee.</p>
           <PaymentForm type="donation" pay={data.pay} onSent={load} />
         </Card>

@@ -87,7 +87,7 @@ export default function ProfileForm() {
           {(profile?.memberId || profile?.alumniId) && (
             <div className="mb-4 inline-flex flex-col rounded-lg border border-orange-500/30 bg-orange-500/5 px-4 py-2">
               <span className="text-[11px] font-bold uppercase tracking-widest text-subtle">{profile.memberId ? 'Member ID' : 'Alumni ID'}</span>
-              <span className="font-mono text-lg font-semibold text-orange-600 dark:text-orange-400">{profile.memberId || profile.alumniId}</span>
+              <span className="font-mono text-lg font-semibold text-orange-700 dark:text-orange-400">{profile.memberId || profile.alumniId}</span>
             </div>
           )}
           {member ? (

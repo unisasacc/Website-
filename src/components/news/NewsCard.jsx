@@ -1,4 +1,5 @@
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import { FaArrowRight, FaCalendarAlt, FaMapMarkerAlt, FaRegClock } from 'react-icons/fa';
 import { cn, formatCalendarDate } from '@/lib/utils';
@@ -45,11 +46,11 @@ export default function NewsCard({ post, priority = false }) {
   return (
     <Link
       href={`/news/${post.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line/10 bg-surface/70 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/60 hover:shadow-[0_0_40px_-12px_rgba(249,115,22,0.6)]"
+      className="group flex h-full flex-col overflow-hidden rounded-card border border-line/10 bg-surface/70 transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/60 shadow-card hover:shadow-card-hover"
     >
       <div className="relative aspect-[16/9] overflow-hidden">
-        <Image
-          src={post.cover}
+        <SafeImage
+          src={cloudinaryThumb(post.cover, 800)}
           alt=""
           fill
           priority={priority}
@@ -73,7 +74,7 @@ export default function NewsCard({ post, priority = false }) {
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="line-clamp-2 text-lg font-bold leading-snug text-ink transition-colors group-hover:text-orange-600 dark:group-hover:text-orange-400">{post.title}</h3>
+        <h3 className="line-clamp-2 text-lg font-bold leading-snug text-ink transition-colors group-hover:text-orange-700 dark:group-hover:text-orange-400">{post.title}</h3>
         <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{post.excerpt}</p>
 
         <div className="mt-auto pt-5">
@@ -81,18 +82,18 @@ export default function NewsCard({ post, priority = false }) {
             {isEvent ? (
               <>
                 <span className="inline-flex items-center gap-1.5">
-                  <FaCalendarAlt className="text-orange-500" aria-hidden />
+                  <FaCalendarAlt className="text-orange-700" aria-hidden />
                   {formatCalendarDate(post.event.date, { day: 'numeric', month: 'short', year: 'numeric' })}
                 </span>
-                <span className="inline-flex min-w-0 items-center gap-1.5"><FaMapMarkerAlt className="shrink-0 text-orange-500" aria-hidden /><span className="truncate">{post.event.venue}</span></span>
+                <span className="inline-flex min-w-0 items-center gap-1.5"><FaMapMarkerAlt className="shrink-0 text-orange-700" aria-hidden /><span className="truncate">{post.event.venue}</span></span>
               </>
             ) : (
               <>
-                <span className="inline-flex items-center gap-1.5"><FaCalendarAlt className="text-orange-500" aria-hidden />{formatCalendarDate(post.date, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                <span className="inline-flex items-center gap-1.5"><FaRegClock className="text-orange-500" aria-hidden />{post.readingTime} min read</span>
+                <span className="inline-flex items-center gap-1.5"><FaCalendarAlt className="text-orange-700" aria-hidden />{formatCalendarDate(post.date, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                <span className="inline-flex items-center gap-1.5"><FaRegClock className="text-orange-700" aria-hidden />{post.readingTime} min read</span>
               </>
             )}
-            <FaArrowRight className="ml-auto text-faint transition-all group-hover:translate-x-1 group-hover:text-orange-600 dark:group-hover:text-orange-400" aria-hidden />
+            <FaArrowRight className="ml-auto text-faint transition-all group-hover:translate-x-1 group-hover:text-orange-700 dark:group-hover:text-orange-400" aria-hidden />
           </div>
         </div>
       </div>

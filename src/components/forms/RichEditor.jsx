@@ -9,6 +9,8 @@ import { apiError } from '@/lib/api-client';
 import { uploadImageData } from '@/components/forms/ImageField';
 import { escapeHtml, htmlToPlainText, sanitizeRichHtml, videoEmbedUrl } from '@/lib/rich-html';
 import { cn } from '@/lib/utils';
+import Modal from '@/components/ui/Modal';
+import Button from '@/components/ui/Button';
 
 const TEXT_COLORS = ['#111827', '#dc2626', '#ea580c', '#d97706', '#16a34a', '#0284c7', '#2563eb', '#7c3aed', '#db2777', '#6b7280'];
 const HIGHLIGHTS = ['#fef08a', '#bbf7d0', '#bfdbfe', '#fbcfe8', '#fed7aa', '#e5e7eb'];
@@ -27,7 +29,7 @@ function ToolButton({ title, onClick, active, disabled, children }) {
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}
       className={cn(
-        'flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-[13px] text-body transition hover:bg-line/10 disabled:opacity-40',
+        'flex h-10 min-w-10 items-center justify-center rounded-md px-2 text-[13px] text-body transition hover:bg-line/10 disabled:opacity-40',
         active && 'bg-orange-500/15 text-orange-700 dark:text-orange-300'
       )}
     >
@@ -55,6 +57,8 @@ export default function RichEditor({
   const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState(null); // selected figure element (image/video)
   const [colorPanel, setColorPanel] = useState(''); // 'text' | 'highlight' | ''
+  // Insert dialogs (link / video / table / caption) — replaces window.prompt()
+  const [dialog, setDialog] = useState(null); // { kind, value, rows, cols, error }
 
   const cleanForSave = useCallback(() => {
     const el = editorRef.current;
@@ -165,41 +169,60 @@ export default function RichEditor({
     setUploading('');
   };
 
-  const insertVideo = () => {
-    const url = window.prompt('Paste a YouTube, Vimeo or Facebook video link:');
-    if (!url) return;
-    const embed = videoEmbedUrl(url.trim());
-    if (!embed) return setError('That link is not a recognised YouTube, Vimeo or Facebook video.');
-    setError('');
-    insertHtml(
-      `<figure class="rich-video align-center size-large" contenteditable="false">` +
-      `<iframe src="${escapeHtml(embed)}" title="Embedded video" allowfullscreen="allowfullscreen"></iframe>` +
-      `<figcaption contenteditable="true"></figcaption></figure><p><br></p>`
-    );
+  const openDialog = (kind, extra = {}) => {
+    saveSelection(); // the modal takes focus; restore the caret on insert
+    setDialog({ kind, value: '', rows: 3, cols: 3, error: '', ...extra });
   };
+  const insertVideo = () => openDialog('video');
+  const insertLink = () => openDialog('link');
+  const insertTable = () => openDialog('table');
 
-  const insertLink = () => {
-    saveSelection();
-    const url = window.prompt('Link address (https://…):');
-    if (!url) return;
-    if (!/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(url.trim())) {
-      return setError('Links must start with https:// (or / for a page on this site).');
+  const submitDialog = (e) => {
+    e.preventDefault();
+    if (!dialog) return;
+    const fail = (error) => setDialog((d) => ({ ...d, error }));
+    const value = String(dialog.value || '').trim();
+
+    if (dialog.kind === 'video') {
+      const embed = videoEmbedUrl(value);
+      if (!embed) return fail('That link is not a recognised YouTube, Vimeo or Facebook video.');
+      setDialog(null);
+      setError('');
+      insertHtml(
+        `<figure class="rich-video align-center size-large" contenteditable="false">` +
+        `<iframe src="${escapeHtml(embed)}" title="Embedded video" allowfullscreen="allowfullscreen"></iframe>` +
+        `<figcaption contenteditable="true"></figcaption></figure><p><br></p>`
+      );
+    } else if (dialog.kind === 'link') {
+      if (!/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(value)) {
+        return fail('Links must start with https:// (or / for a page on this site).');
+      }
+      setDialog(null);
+      setError('');
+      restoreSelection();
+      const sel = window.getSelection();
+      if (sel?.isCollapsed) insertHtml(`<a href="${escapeHtml(value)}">${escapeHtml(value)}</a>&nbsp;`);
+      else exec('createLink', value);
+    } else if (dialog.kind === 'table') {
+      const rows = Math.min(12, Math.max(1, parseInt(dialog.rows, 10) || 0));
+      const cols = Math.min(12, Math.max(1, parseInt(dialog.cols, 10) || 0));
+      if (!rows || !cols) return fail('Rows and columns must be between 1 and 12.');
+      setDialog(null);
+      const head = `<tr>${'<th>Heading</th>'.repeat(cols)}</tr>`;
+      const body = `<tr>${'<td>Text</td>'.repeat(cols)}</tr>`.repeat(Math.max(0, rows - 1));
+      insertHtml(`<figure class="rich-table"><table><thead>${head}</thead><tbody>${body}</tbody></table><figcaption></figcaption></figure><p><br></p>`);
+    } else if (dialog.kind === 'caption') {
+      if (!selected) return setDialog(null);
+      let caption = selected.querySelector('figcaption');
+      if (!caption) {
+        caption = document.createElement('figcaption');
+        selected.appendChild(caption);
+      }
+      caption.textContent = value;
+      setDialog(null);
+      emit();
     }
-    setError('');
-    restoreSelection();
-    const sel = window.getSelection();
-    if (sel?.isCollapsed) insertHtml(`<a href="${escapeHtml(url.trim())}">${escapeHtml(url.trim())}</a>&nbsp;`);
-    else exec('createLink', url.trim());
-  };
-
-  const insertTable = () => {
-    const spec = window.prompt('Table size — rows × columns (example: 3x3):', '3x3');
-    if (!spec) return;
-    const [rows, cols] = spec.toLowerCase().split('x').map((n) => Math.min(12, Math.max(1, parseInt(n, 10) || 0)));
-    if (!rows || !cols) return;
-    const head = `<tr>${'<th>Heading</th>'.repeat(cols)}</tr>`;
-    const body = `<tr>${'<td>Text</td>'.repeat(cols)}</tr>`.repeat(Math.max(0, rows - 1));
-    insertHtml(`<figure class="rich-table"><table><thead>${head}</thead><tbody>${body}</tbody></table><figcaption></figcaption></figure><p><br></p>`);
+    return undefined;
   };
 
   const onPaste = (e) => {
@@ -246,20 +269,11 @@ export default function RichEditor({
 
   const editCaption = () => {
     if (!selected) return;
-    let caption = selected.querySelector('figcaption');
-    const current = caption?.textContent || '';
-    const next = window.prompt('Caption (leave empty for none):', current);
-    if (next === null) return;
-    if (!caption) {
-      caption = document.createElement('figcaption');
-      selected.appendChild(caption);
-    }
-    caption.textContent = next;
-    emit();
+    openDialog('caption', { value: selected.querySelector('figcaption')?.textContent || '' });
   };
 
   const colorSwatches = (kind, colors, command) => (
-    <div className="absolute left-0 top-full z-20 mt-1 flex w-44 flex-wrap gap-1.5 rounded-lg border border-line/15 bg-surface p-2 shadow-lg">
+    <div className="absolute left-0 top-full z-20 mt-1 flex w-56 max-w-[80vw] flex-wrap gap-1.5 rounded-lg border border-line/15 bg-surface p-2 shadow-lg">
       {colors.map((c) => (
         <button
           key={c}
@@ -268,7 +282,7 @@ export default function RichEditor({
           aria-label={`${kind} colour ${c}`}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => { exec(command, c); setColorPanel(''); }}
-          className="h-6 w-6 rounded border border-line/20"
+          className="h-10 w-10 rounded-md border border-line/20"
           style={{ backgroundColor: c }}
         />
       ))}
@@ -276,12 +290,12 @@ export default function RichEditor({
         Custom
         <input
           type="color"
-          className="h-6 w-10 cursor-pointer rounded border border-line/20 bg-transparent"
+          className="h-10 w-12 cursor-pointer rounded-md border border-line/20 bg-transparent"
           onChange={(e) => { exec(command, e.target.value); setColorPanel(''); }}
         />
       </label>
       {kind === 'Highlight' && (
-        <button type="button" className="w-full text-left text-xs text-muted hover:text-ink" onMouseDown={(e) => e.preventDefault()}
+        <button type="button" className="min-h-10 w-full text-left text-xs text-muted hover:text-ink" onMouseDown={(e) => e.preventDefault()}
           onClick={() => { exec('hiliteColor', 'transparent'); setColorPanel(''); }}>
           Remove highlight
         </button>
@@ -289,7 +303,7 @@ export default function RichEditor({
     </div>
   );
 
-  const selectCls = 'h-8 rounded-md border border-line/15 bg-surface px-1.5 text-[13px] text-body disabled:opacity-40';
+  const selectCls = 'h-10 rounded-md border border-line/15 bg-surface px-2 text-[13px] text-body disabled:opacity-40';
 
   return (
     <div>
@@ -355,17 +369,17 @@ export default function RichEditor({
             <span className="font-medium text-body">{selected.classList.contains('rich-video') ? 'Video:' : 'Photo:'}</span>
             {[['size-small', 'Small'], ['size-medium', 'Medium'], ['size-large', 'Large'], ['size-full', 'Full width']].map(([v, l]) => (
               <button key={v} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setFigureClass('size', v)}
-                className="rounded-md border border-line/15 bg-surface px-2 py-1 hover:bg-line/10">{l}</button>
+                className="inline-flex min-h-10 items-center rounded-md border border-line/15 bg-surface px-3 py-1 hover:bg-line/10">{l}</button>
             ))}
             {[['align-left', 'Left'], ['align-center', 'Centre'], ['align-right', 'Right']].map(([v, l]) => (
               <button key={v} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setFigureClass('align', v)}
-                className="rounded-md border border-line/15 bg-surface px-2 py-1 hover:bg-line/10">{l}</button>
+                className="inline-flex min-h-10 items-center rounded-md border border-line/15 bg-surface px-3 py-1 hover:bg-line/10">{l}</button>
             ))}
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={editCaption}
-              className="rounded-md border border-line/15 bg-surface px-2 py-1 hover:bg-line/10">Caption</button>
+              className="inline-flex min-h-10 items-center rounded-md border border-line/15 bg-surface px-3 py-1 hover:bg-line/10">Caption</button>
             <button type="button" title="Remove" onMouseDown={(e) => e.preventDefault()}
               onClick={() => { selected.remove(); setSelected(null); emit(); }}
-              className="flex items-center gap-1 rounded-md border border-red-500/30 bg-surface px-2 py-1 text-red-600 hover:bg-red-500/10 dark:text-red-400">
+              className="flex min-h-10 items-center gap-1 rounded-md border border-red-500/30 bg-surface px-3 py-1 text-red-600 hover:bg-red-500/10 dark:text-red-400">
               <FaTrash /> Remove
             </button>
           </div>
@@ -405,10 +419,70 @@ export default function RichEditor({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/10 px-4 py-2 text-xs text-subtle">
           <span>{words} word{words === 1 ? '' : 's'}</span>
           <span>Tip: drag photos in, paste a photo, or paste a YouTube link to embed it.</span>
-          {uploading && <span className="font-medium text-orange-600 dark:text-orange-400">{uploading}</span>}
+          {uploading && <span className="font-medium text-orange-700 dark:text-orange-400">{uploading}</span>}
           {error && <span className="font-medium text-red-600 dark:text-red-400">{error}</span>}
         </div>
       </div>
+
+      <Modal
+        open={Boolean(dialog)}
+        onClose={() => setDialog(null)}
+        title={{ link: 'Insert link', video: 'Embed video', table: 'Insert table', caption: 'Caption' }[dialog?.kind] || ''}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDialog(null)}>Cancel</Button>
+            <Button type="submit" form="rich-editor-dialog">
+              {dialog?.kind === 'caption' ? 'Save caption' : 'Insert'}
+            </Button>
+          </>
+        }
+      >
+        {dialog && (
+          <form id="rich-editor-dialog" onSubmit={submitDialog} noValidate>
+            {dialog.kind === 'table' ? (
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  ['rows', 'Rows (1–12)'],
+                  ['cols', 'Columns (1–12)'],
+                ].map(([key, label]) => (
+                  <label key={key} className="block text-sm font-medium text-body">
+                    {label}
+                    <input
+                      type="number"
+                      min="1"
+                      max="12"
+                      inputMode="numeric"
+                      value={dialog[key]}
+                      autoFocus={key === 'rows'}
+                      onChange={(e) => setDialog((d) => ({ ...d, [key]: e.target.value, error: '' }))}
+                      className="mt-1 h-11 w-full rounded-lg border border-line/20 bg-surface px-3 text-sm text-ink focus:border-orange-500 focus:outline-none"
+                    />
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <label className="block text-sm font-medium text-body">
+                {dialog.kind === 'link' && 'Link address'}
+                {dialog.kind === 'video' && 'YouTube, Vimeo or Facebook video link'}
+                {dialog.kind === 'caption' && 'Caption (leave empty for none)'}
+                <input
+                  type="text"
+                  inputMode={dialog.kind === 'caption' ? 'text' : 'url'}
+                  autoFocus
+                  value={dialog.value}
+                  placeholder={dialog.kind === 'link' ? 'https://… or /news/…' : dialog.kind === 'video' ? 'https://www.youtube.com/watch?v=…' : 'Write a caption…'}
+                  aria-invalid={Boolean(dialog.error)}
+                  onChange={(e) => setDialog((d) => ({ ...d, value: e.target.value, error: '' }))}
+                  className="mt-1 h-11 w-full rounded-lg border border-line/20 bg-surface px-3 text-sm text-ink placeholder:text-faint focus:border-orange-500 focus:outline-none"
+                />
+              </label>
+            )}
+            {dialog.error && (
+              <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">{dialog.error}</p>
+            )}
+          </form>
+        )}
+      </Modal>
     </div>
   );
 }

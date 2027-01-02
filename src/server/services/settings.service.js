@@ -41,11 +41,13 @@ export const DEFAULTS = {
       'To build a dynamic community of tech enthusiasts, giving students hands-on skills and opportunities to innovate, while nurturing the next generation of problem-solvers and developers.',
     vision:
       'To be a leading student-run tech hub in Bangladesh, recognised for excellence in computing, innovation and community engagement.',
+    // Shared by Home + About (src/lib/club-stats.js normalizes label/order)
     stats: [
       { value: '500+', label: 'Active Members' },
       { value: '30+', label: 'Events Organized' },
-      { value: '20+', label: 'Workshops' },
       { value: '100+', label: 'Student Projects' },
+      { value: '20+', label: 'Workshops' },
+      { value: '2024', label: 'Since' },
     ],
     timeline: [
       { year: 'Mar 2024', title: 'Club Inaugurated', text: 'South Asia Computer Club was inaugurated on 9 March 2024 at the Prof. M A Matin Building (Room 2103), organized by the Department of CSE.' },

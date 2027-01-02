@@ -9,7 +9,10 @@ export const metadata = {
 };
 
 // Photos are managed in Dashboard → Gallery and read from MongoDB on every request
-export const dynamic = 'force-dynamic';
+// ISR: cached page, refreshed at most every 60 s (dashboard edits also clear the
+// in-process public-data cache, so changes normally appear sooner). Pages that read
+// searchParams still render per-request for those queries.
+export const revalidate = 60;
 
 export default async function Page() {
   const photos = await getGalleryPhotos();
@@ -24,7 +27,7 @@ export default async function Page() {
       >
         {photos.length > 0 && (
           <p className="mt-4 text-sm text-subtle">
-            <span className="font-semibold text-orange-600 dark:text-orange-400">{photos.length}</span> photos
+            <span className="font-semibold text-orange-700 dark:text-orange-400">{photos.length}</span> photos
           </p>
         )}
       </DarkPageHeader>

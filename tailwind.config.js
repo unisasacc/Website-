@@ -15,6 +15,12 @@ const config = {
     },
     extend: {
       screens: { '3xl': '1920px' },
+      // Shared card radius/shadow so public + dashboard cards match
+      borderRadius: { card: '1rem' },
+      boxShadow: {
+        card: '0 1px 2px rgb(0 0 0 / 0.05)',
+        'card-hover': '0 0 30px -10px rgb(249 115 22 / 0.55)',
+      },
       colors: {
         canvas: { DEFAULT: token('canvas'), 2: token('canvas-2') },
         surface: { DEFAULT: token('surface'), 2: token('surface-2') },
@@ -24,15 +30,16 @@ const config = {
         subtle: token('subtle'),
         faint: token('faint'),
         line: token('line'),
-        // Change this scale to re-brand the dashboard.
+        // Dashboard primary = the public site's orange/red brand family
+        // (600/700 are dark enough for white button text at WCAG AA).
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
+          50: '#fff7ed',
+          100: '#ffedd5',
+          300: '#fdba74',
+          400: '#fb923c',
+          500: '#ea580c',
+          600: '#c2410c',
+          700: '#9a3412',
         },
       },
     },

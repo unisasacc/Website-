@@ -8,6 +8,8 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { toast } from '@/lib/toast';
 
 const inputClass =
   'w-full rounded-lg border border-line/20 bg-surface px-3 py-2 text-sm text-ink placeholder-faint focus:border-primary-500 focus:outline-none disabled:opacity-60';
@@ -44,6 +46,7 @@ export default function ImageStorageSettings() {
   const [status, setStatus] = useState({ type: '', message: '' });
   const [migration, setMigration] = useState(null); // last scan / run report
   const [migrating, setMigrating] = useState(''); // '' | 'scan' | 'run'
+  const [confirmMigrate, setConfirmMigrate] = useState(false);
 
   useEffect(() => {
     apiSecure
@@ -78,8 +81,11 @@ export default function ImageStorageSettings() {
       setData(res.data.data);
       setForm((f) => ({ ...f, defaultProvider: res.data.data.defaultProvider, apiSecret: '' }));
       setStatus({ type: 'success', message: res.data.message || 'Image storage saved.' });
+      toast.success(res.data.message || 'Image storage saved.');
     } catch (err) {
-      setStatus({ type: 'error', message: apiError(err, 'Could not save the image storage settings.') });
+      const message = apiError(err, 'Could not save the image storage settings.');
+      setStatus({ type: 'error', message });
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -102,7 +108,7 @@ export default function ImageStorageSettings() {
   // stored links. Safe to run again: finished pictures are skipped, failures keep their
   // old links and are listed in the report.
   const migrateOldImages = async () => {
-    if (!window.confirm('Copy every old image to your Cloudinary account and replace the stored links? Nothing is deleted from the old places, and you can run this again safely.')) return;
+    setConfirmMigrate(false);
     setMigrating('run');
     setStatus({ type: '', message: '' });
     let migrated = 0;
@@ -313,7 +319,7 @@ export default function ImageStorageSettings() {
                   <Button size="sm" variant="secondary" onClick={scanOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings' || !can('imageStorage.migrate')} title={can('imageStorage.migrate') ? undefined : 'Image migration is admin-only.'}>
                     {migrating === 'scan' ? 'Scanning…' : 'Scan old images (dry run)'}
                   </Button>
-                  <Button size="sm" onClick={migrateOldImages} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings' || !can('imageStorage.migrate')} title={can('imageStorage.migrate') ? undefined : 'Image migration is admin-only.'}>
+                  <Button size="sm" onClick={() => setConfirmMigrate(true)} disabled={saving || Boolean(migrating) || cloudinary.source !== 'settings' || !can('imageStorage.migrate')} title={can('imageStorage.migrate') ? undefined : 'Image migration is admin-only.'}>
                     {migrating === 'run' ? 'Migrating…' : 'Migrate old images now'}
                   </Button>
                 </div>
@@ -363,6 +369,16 @@ export default function ImageStorageSettings() {
           </div>
         )}
       </Card>
+      <ConfirmDialog
+        open={confirmMigrate}
+        title="Copy old images to Cloudinary?"
+        message="Every old image is copied to your Cloudinary account and the stored links are replaced. Nothing is deleted from the old places, and you can run this again safely."
+        confirmLabel="Start migration"
+        danger={false}
+        loading={Boolean(migrating)}
+        onConfirm={migrateOldImages}
+        onCancel={() => setConfirmMigrate(false)}
+      />
     </div>
   );
 }

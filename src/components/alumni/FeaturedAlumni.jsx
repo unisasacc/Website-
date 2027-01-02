@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
+import SafeImage from '@/components/ui/SafeImage';
+import { cloudinaryThumb } from '@/lib/image-url';
 import Link from 'next/link';
 import { FaChevronLeft, FaChevronRight, FaQuoteLeft, FaStar, FaMapMarkerAlt, FaArrowRight } from 'react-icons/fa';
 import { cn } from '@/lib/utils';
@@ -32,9 +33,10 @@ function AlumniSlide({ person }) {
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line/10 bg-surface shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-orange-500/50 hover:shadow-xl hover:shadow-orange-500/10">
       <div className="relative aspect-[5/4] overflow-hidden bg-gradient-to-br from-surface-2 to-canvas-2">
         {person.photo ? (
-          <Image
+          <SafeImage
             unoptimized
-            src={person.photo}
+            src={cloudinaryThumb(person.photo, 800)}
+            fallbackLabel={person.name}
             alt={person.name}
             fill
             loading="eager"
@@ -42,7 +44,7 @@ function AlumniSlide({ person }) {
             className="object-cover object-[center_22%] transition-transform duration-700 ease-out group-hover:scale-105"
           />
         ) : (
-          <span className="flex h-full items-center justify-center text-7xl font-bold text-orange-600/60 dark:text-orange-400/60">{person.name.charAt(0)}</span>
+          <span className="flex h-full items-center justify-center text-7xl font-bold text-orange-700/60 dark:text-orange-400/60">{person.name.charAt(0)}</span>
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" aria-hidden />
         <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-orange-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-lg shadow-orange-500/30">
@@ -67,27 +69,27 @@ function AlumniSlide({ person }) {
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {person.featured && <span className="rounded-full bg-orange-500/10 px-2.5 py-0.5 font-semibold text-orange-700 dark:text-orange-300">{person.featured}</span>}
             {person.location && (
-              <span className="inline-flex items-center gap-1 text-muted"><FaMapMarkerAlt className="text-[10px] text-orange-500" aria-hidden /> {person.location}</span>
+              <span className="inline-flex items-center gap-1 text-muted"><FaMapMarkerAlt className="text-[10px] text-orange-700" aria-hidden /> {person.location}</span>
             )}
           </div>
         )}
         <div className="mt-3 flex-1">
           {person.quote && (
             <p className="line-clamp-3 text-sm italic leading-relaxed text-body">
-              <FaQuoteLeft className="mr-1.5 inline align-baseline text-xs text-orange-500" aria-hidden />
+              <FaQuoteLeft className="mr-1.5 inline align-baseline text-xs text-orange-700" aria-hidden />
               {person.quote}
             </p>
           )}
         </div>
         <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/10 pt-4">
           {profile ? (
-            <Link href={profile} className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 transition-colors hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
+            <Link href={profile} className="inline-flex items-center gap-1.5 text-sm font-semibold text-orange-700 transition-colors hover:text-orange-700 dark:text-orange-400 dark:hover:text-orange-300">
               View profile <FaArrowRight className="text-xs transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           ) : (
             <span />
           )}
-          <SocialLinks links={person.links} name={person.name} className="[&>a]:h-8 [&>a]:w-8 [&>a]:text-sm" />
+          <SocialLinks links={person.links} name={person.name} className="[&>a]:h-10 [&>a]:w-10 [&>a]:text-sm" />
         </div>
       </div>
     </article>
@@ -144,7 +146,7 @@ export default function FeaturedAlumni({ alumni }) {
     >
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-orange-600 dark:text-orange-400">Spotlight</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-orange-700 dark:text-orange-400">Spotlight</p>
           <h2 className="mt-1 text-2xl font-extrabold text-ink">Featured Alumni</h2>
         </div>
         {moves && (

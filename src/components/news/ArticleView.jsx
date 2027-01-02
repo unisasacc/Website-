@@ -19,12 +19,12 @@ function initials(name) {
 export default function ArticleView({ post }) {
   return (
     <article className="container max-w-3xl py-10 md:py-14">
-      <Link href="/news" className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-600 dark:hover:text-orange-400">
+      <Link href="/news" className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-orange-700 dark:hover:text-orange-400">
         <FaArrowLeft className="text-xs" aria-hidden /> Back to all articles
       </Link>
 
       <Reveal y={20}>
-        <Link href={`/news?category=${post.category}`} className="mt-8 inline-block text-xs font-bold uppercase tracking-[0.2em] text-orange-500 hover:text-orange-600 dark:hover:text-orange-400">
+        <Link href={`/news?category=${post.category}`} className="mt-8 inline-block text-xs font-bold uppercase tracking-[0.2em] text-orange-700 hover:text-orange-700 dark:hover:text-orange-400">
           {categoryLabel(post.category)}
         </Link>
         <h1 className="mt-3 text-justify text-4xl font-extrabold leading-tight text-ink md:text-5xl">{post.title}</h1>
@@ -38,7 +38,7 @@ export default function ArticleView({ post }) {
             <div>
               <p className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                 {post.author.name}
-                {post.author.verified && <MdVerified className="text-orange-500" aria-label="Verified" />}
+                {post.author.verified && <MdVerified className="text-orange-700" aria-label="Verified" />}
               </p>
               <p className="text-xs text-subtle">
                 {formatCalendarDate(post.date)} <span className="mx-1">·</span> {readingTime(post)} min read

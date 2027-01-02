@@ -5,6 +5,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { Input } from '@/components/forms/FormField';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirm: '' };
 
@@ -12,6 +13,7 @@ export default function PasswordForm() {
   const [values, setValues] = useState(EMPTY);
   const [saving, setSaving] = useState(false);
   const [status, setStatus] = useState({ type: '', message: '' });
+  const [confirmLogoutAll, setConfirmLogoutAll] = useState(false);
   const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
   const save = async (e) => {
@@ -48,15 +50,22 @@ export default function PasswordForm() {
           type="button"
           variant="secondary"
           disabled={saving}
-          onClick={async () => {
-            if (!window.confirm('Sign out on all devices, including this one?')) return;
-            await apiSecure.post('/auth/logout-all').catch(() => {});
-            window.location.assign('/login');
-          }}
+          onClick={() => setConfirmLogoutAll(true)}
         >
           Sign out on all devices
         </Button>
       </div>
+      <ConfirmDialog
+        open={confirmLogoutAll}
+        title="Sign out everywhere?"
+        message="Sign out on all devices, including this one?"
+        confirmLabel="Sign out everywhere"
+        onConfirm={async () => {
+          await apiSecure.post('/auth/logout-all').catch(() => {});
+          window.location.assign('/login');
+        }}
+        onCancel={() => setConfirmLogoutAll(false)}
+      />
     </Card>
   );
 }

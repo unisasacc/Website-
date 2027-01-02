@@ -11,6 +11,8 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { FormSkeleton } from '@/components/loading/PageSkeletons';
+import ConfirmDialog from '@/components/ui/ConfirmDialog';
+import { toast } from '@/lib/toast';
 
 // Dashboard → Roles & Permissions. Admins choose what Faculty / Student / Alumni may do.
 // Admin always has full access and is not shown as a column (it cannot be reduced).
@@ -22,6 +24,7 @@ export default function RolesManager() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
 
   const matrix = draft ?? data?.matrix;
   const dirty = useMemo(
@@ -65,8 +68,11 @@ export default function RolesManager() {
       setDraft(res.data.data.matrix);
       data.matrix = res.data.data.matrix;
       setNotice(res.data.message || fallbackMessage);
+      toast.success(res.data.message || fallbackMessage);
     } catch (err) {
-      setSaveError(apiError(err, 'Could not save permissions.'));
+      const message = apiError(err, 'Could not save permissions.');
+      setSaveError(message);
+      toast.error(message);
     } finally {
       setSaving(false);
     }
@@ -83,7 +89,7 @@ export default function RolesManager() {
               <Button
                 variant="secondary"
                 disabled={saving}
-                onClick={() => window.confirm('Reset Faculty, Student and Alumni permissions to the defaults?') && save({ reset: true }, 'Permissions reset to defaults.')}
+                onClick={() => setConfirmReset(true)}
               >
                 <FaUndo /> Reset to defaults
               </Button>
@@ -128,7 +134,7 @@ export default function RolesManager() {
               <table className="w-full min-w-[640px] text-sm">
                 <thead>
                   <tr className="border-b border-line/10 text-left">
-                    <th className="px-5 py-3 font-semibold">{group.label}</th>
+                    <th className="sticky left-0 z-10 min-w-[180px] bg-surface px-5 py-3 font-semibold shadow-[1px_0_0_rgb(var(--line)/0.1)]">{group.label}</th>
                     {data.roles.map((role) => {
                       const keys = group.permissions.filter((p) => !p.adminOnly).map((p) => p.key);
                       const allOn = keys.every((k) => (matrix[role] || []).includes(k));
@@ -138,7 +144,7 @@ export default function RolesManager() {
                           <label className={cn('inline-flex items-center gap-2', editable ? 'cursor-pointer' : 'opacity-70')}>
                             <input
                               type="checkbox"
-                              className="h-4 w-4 accent-primary-600"
+                              className="h-5 w-5 accent-primary-600"
                               checked={allOn}
                               ref={(el) => el && (el.indeterminate = someOn && !allOn)}
                               disabled={!editable || keys.length === 0}
@@ -155,7 +161,7 @@ export default function RolesManager() {
                 <tbody>
                   {group.permissions.map((permission) => (
                     <tr key={permission.key} className="border-b border-line/5 last:border-0 hover:bg-line/5">
-                      <td className="px-5 py-2.5">
+                      <td className="sticky left-0 z-10 min-w-[180px] bg-surface px-5 py-2.5 shadow-[1px_0_0_rgb(var(--line)/0.1)]">
                         {permission.label}
                         <span className="ml-2 text-xs text-faint">{permission.key}</span>
                         {permission.adminOnly && (
@@ -171,7 +177,7 @@ export default function RolesManager() {
                         <td key={role} className="px-3 py-2.5 text-center">
                           <input
                             type="checkbox"
-                            className="h-4 w-4 accent-primary-600"
+                            className="h-5 w-5 accent-primary-600"
                             checked={!permission.adminOnly && (matrix[role] || []).includes(permission.key)}
                             disabled={!editable || permission.adminOnly}
                             title={permission.adminOnly ? 'Admin-only — cannot be granted to this role.' : undefined}
@@ -188,6 +194,19 @@ export default function RolesManager() {
           </Card>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={confirmReset}
+        title="Reset permissions?"
+        message="Faculty, Student and Alumni permissions go back to the defaults. Admin access is not affected."
+        confirmLabel="Reset to defaults"
+        loading={saving}
+        onConfirm={() => {
+          setConfirmReset(false);
+          save({ reset: true }, 'Permissions reset to defaults.');
+        }}
+        onCancel={() => setConfirmReset(false)}
+      />
 
       {editable && (
         <div className="mt-6 flex justify-end">

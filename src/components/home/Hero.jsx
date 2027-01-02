@@ -1,6 +1,6 @@
 'use client';
 import Image from 'next/image';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { FaArrowRight, FaUserPlus } from 'react-icons/fa';
 import { hero } from '@/data/home';
 import { HomeButton } from './ui';
@@ -14,6 +14,7 @@ function fadeUp(delay) {
 
 // Logo in the middle with tech icons circling around it
 function Orbit() {
+  const reduceMotion = useReducedMotion();
   return (
     <motion.div
       className="relative mx-auto aspect-square w-full max-w-[300px] sm:max-w-[440px]"
@@ -27,21 +28,21 @@ function Orbit() {
       <div className="absolute inset-[16%] rounded-full border border-dashed border-orange-500/30" />
       <motion.div
         className="absolute inset-[28%] rounded-full border-2 border-red-600/40 border-t-orange-500"
-        animate={{ rotate: 360 }}
+        animate={reduceMotion ? { rotate: 0 } : { rotate: 360 }}
         transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
       />
 
       {/* Center logo */}
       <motion.div
         className="absolute inset-[32%] flex items-center justify-center rounded-full bg-canvas-2/80 p-[12%] ring-1 ring-line/10"
-        animate={{ scale: [1, 1.05, 1] }}
+        animate={reduceMotion ? { scale: 1 } : { scale: [1, 1.05, 1] }}
         transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
       >
         <Image src="/logo.webp" alt="Club logo" width={270} height={251} className="h-auto w-full drop-shadow-[0_0_25px_rgba(239,68,68,0.6)]" priority />
       </motion.div>
 
       {/* Orbiting icons: the ring spins, each icon counter-spins to stay upright */}
-      <motion.div className="absolute inset-0" animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
+      <motion.div className="absolute inset-0" animate={reduceMotion ? { rotate: 0 } : { rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}>
         {hero.orbit.map((Icon, i) => {
           const angle = (i / hero.orbit.length) * 2 * Math.PI;
           return (
@@ -51,8 +52,8 @@ function Orbit() {
               style={{ left: `${50 + RADIUS * Math.cos(angle)}%`, top: `${50 + RADIUS * Math.sin(angle)}%` }}
             >
               <motion.span
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-orange-500/60 bg-surface text-base text-orange-600 dark:text-orange-400 shadow-[0_0_18px_rgba(249,115,22,0.35)] sm:h-14 sm:w-14 sm:text-xl"
-                animate={{ rotate: -360 }}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-orange-500/60 bg-surface text-base text-orange-700 dark:text-orange-400 shadow-[0_0_18px_rgba(249,115,22,0.35)] sm:h-14 sm:w-14 sm:text-xl"
+                animate={reduceMotion ? { rotate: 0 } : { rotate: -360 }}
                 transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
               >
                 <Icon aria-hidden />
@@ -78,12 +79,12 @@ export default function Hero() {
           <motion.h1 {...fadeUp(0)} className="text-4xl font-extrabold leading-tight text-ink sm:text-5xl lg:text-6xl">
             {first}
             <br />
-            {second} <span className="text-orange-500">{accent}</span>
+            {second} <span className="text-orange-700">{accent}</span>
           </motion.h1>
           <motion.p {...fadeUp(0.1)} className="mt-3 text-lg font-medium text-ink-2 sm:text-xl">
             {hero.subtitle}
           </motion.p>
-          <motion.p {...fadeUp(0.2)} className="mt-6 max-w-md text-xl font-semibold text-orange-600 dark:text-orange-400 sm:text-2xl">
+          <motion.p {...fadeUp(0.2)} className="mt-6 max-w-md text-xl font-semibold text-orange-700 dark:text-orange-400 sm:text-2xl">
             {hero.tagline}
           </motion.p>
           <motion.p {...fadeUp(0.3)} className="mt-5 max-w-md text-muted">

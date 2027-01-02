@@ -67,12 +67,12 @@ export default async function Page({ params }) {
               {cert.photo ? (
                 <Image unoptimized src={thumb(cert.photo)} alt={cert.name} width={72} height={72} className="h-[72px] w-[72px] rounded-full object-cover object-top" />
               ) : (
-                <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-orange-500/10 text-xl font-bold text-orange-600 dark:text-orange-400">{initials(cert.name)}</span>
+                <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-orange-500/10 text-xl font-bold text-orange-700 dark:text-orange-400">{initials(cert.name)}</span>
               )}
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-widest text-subtle">{cert.title} · presented to</p>
                 <h2 className="text-2xl font-bold text-ink">{cert.name}</h2>
-                <p className="text-orange-600 dark:text-orange-400">{cert.headline}</p>
+                <p className="text-orange-700 dark:text-orange-400">{cert.headline}</p>
               </div>
             </div>
 
@@ -92,7 +92,7 @@ export default async function Page({ params }) {
                   {cert.signers.map((s) => (
                     <li key={s.name} className="rounded-lg border border-line/10 bg-canvas-2 p-3 text-sm">
                       <p className="font-medium text-ink">{s.name}</p>
-                      {s.role && <p className="text-xs text-orange-600 dark:text-orange-400">{s.role}</p>}
+                      {s.role && <p className="text-xs text-orange-700 dark:text-orange-400">{s.role}</p>}
                       {s.designation && <p className="text-xs text-subtle">{s.designation}</p>}
                     </li>
                   ))}
@@ -114,7 +114,7 @@ export default async function Page({ params }) {
         </div>
 
         <p className="mt-6 text-center text-sm text-subtle">
-          <Link href="/certificates" className="inline-flex items-center gap-1.5 underline hover:text-orange-600 dark:hover:text-orange-400">
+          <Link href="/certificates" className="inline-flex items-center gap-1.5 underline hover:text-orange-700 dark:hover:text-orange-400">
             <FaSearch className="text-xs" aria-hidden /> Verify another certificate
           </Link>
         </p>

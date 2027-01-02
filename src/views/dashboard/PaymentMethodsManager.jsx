@@ -86,7 +86,7 @@ function MethodCard({ method, index, count, busy, onToggle, onTogglePurpose, onM
   return (
     <li className={cn('rounded-xl border bg-surface p-4 transition-colors', method.enabled ? 'border-line/10' : 'border-dashed border-line/15 opacity-75')}>
       <div className="flex items-start gap-3">
-        <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg', method.enabled ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400' : 'bg-surface-2 text-subtle')}>
+        <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg', method.enabled ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400' : 'bg-surface-2 text-subtle')}>
           <Icon aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
@@ -207,7 +207,7 @@ export default function PaymentMethodsManager() {
             {PRESETS.map((p) => {
               const Icon = KIND_ICONS[p.kind];
               return (
-                <button key={p.label} type="button" onClick={() => startNew(p)} className="inline-flex items-center gap-2 rounded-lg border border-line/15 px-3 py-2 text-sm text-body transition-colors hover:border-orange-500 hover:text-orange-600 dark:hover:text-orange-400">
+                <button key={p.label} type="button" onClick={() => startNew(p)} className="inline-flex items-center gap-2 rounded-lg border border-line/15 px-3 py-2 text-sm text-body transition-colors hover:border-orange-500 hover:text-orange-700 dark:hover:text-orange-400">
                   <Icon aria-hidden /> {p.label}
                 </button>
               );

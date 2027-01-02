@@ -38,14 +38,14 @@ export default function PayTo({ method, amount, reference, className }) {
     method.accountType && ['Account type', method.accountType],
     method.accountName && [method.kind === 'bank' ? 'Account name' : method.kind === 'cheque' ? 'Payee' : 'Name', method.accountName],
     method.bankName && ['Bank', [method.bankName, method.branch].filter(Boolean).join(', ')],
-    amount && ['Amount', <span key="m" className="font-bold text-orange-600 dark:text-orange-400">{amount}</span>],
+    amount && ['Amount', <span key="m" className="font-bold text-orange-700 dark:text-orange-400">{amount}</span>],
     reference && method.kind !== 'cash' && ['Reference', reference],
   ].filter(Boolean);
 
   return (
     <div className={cn('rounded-xl border border-orange-500/30 bg-orange-500/5 p-4 text-sm', className)}>
       <p className="mb-3 flex items-center gap-2 font-semibold text-ink">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500/15 text-orange-600 dark:text-orange-400"><Icon aria-hidden /></span>
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-400"><Icon aria-hidden /></span>
         Pay with {method.label}
       </p>
       {rows.length > 0 && (

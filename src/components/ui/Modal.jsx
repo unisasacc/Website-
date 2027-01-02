@@ -23,7 +23,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line/10 px-5 py-4">
           <h3 className="text-lg">{title}</h3>
-          <button type="button" onClick={onClose} className="rounded p-1 text-subtle hover:bg-line/10" aria-label="Close">
+          <button type="button" onClick={onClose} className="flex h-10 w-10 items-center justify-center rounded-md text-subtle hover:bg-line/10" aria-label="Close">
             <HiX size={20} />
           </button>
         </div>
