@@ -3,6 +3,7 @@ import connectDB from '@/lib/db';
 import Post, { POST_STATUSES, POST_TYPES } from '@/models/Post';
 import { newsCategories, UPCOMING } from '@/data/news-categories';
 import { textToBlocks, textToGuests } from '@/lib/news-format';
+import { sanitizeRichHtml } from '@/lib/rich-html';
 import { HttpError } from '@/server/http';
 import { assertId, list, makeSlug, notFound, str, toPlain } from '@/server/validate';
 import { escapeRegex } from '@/lib/utils';
@@ -13,7 +14,7 @@ import { cachedPublic } from '@/lib/public-cache';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const CATEGORY_KEYS = newsCategories.map((c) => c.key).filter((k) => k !== UPCOMING);
-const BLOCK_TYPES = ['p', 'h2', 'h3', 'quote', 'ul', 'ol', 'code', 'table', 'image'];
+const BLOCK_TYPES = ['p', 'h2', 'h3', 'quote', 'ul', 'ol', 'code', 'table', 'image', 'html'];
 const LIST_FIELDS = '-body'; // list views don't need the full body
 const MAX_MEDIA = 60;
 const MEDIA_SRC = /^\/(?!\/)\S*$|^https:\/\/\S+$/i; // a path on this site or a full https link
@@ -102,6 +103,11 @@ function cleanBlock(b) {
       };
     case 'image':
       return { type: 'image', src: str(b.src, 500), alt: str(b.alt, 200), ...(b.caption && { caption: str(b.caption, 300) }) };
+    case 'html': {
+      // Word-like editor body — strict allowlist, so the API can never store XSS
+      const html = sanitizeRichHtml(b.html || '');
+      return html ? { type: 'html', html } : null;
+    }
     default:
       return { type: b.type, text: str(b.text, 10000) };
   }
@@ -196,7 +202,8 @@ function cleanPost(input, { partial = false } = {}) {
   }
   if (has('tags')) data.tags = list(input.tags, 20);
   if (has('featured')) data.featured = Boolean(input.featured);
-  if (has('bodyText')) data.body = textToBlocks(input.bodyText).map(cleanBlock).filter(Boolean);
+  if (has('bodyHtml')) data.body = [cleanBlock({ type: 'html', html: input.bodyHtml })].filter(Boolean);
+  else if (has('bodyText')) data.body = textToBlocks(input.bodyText).map(cleanBlock).filter(Boolean);
   else if (has('body')) data.body = (Array.isArray(input.body) ? input.body : []).map(cleanBlock).filter(Boolean);
   if (has('media')) data.media = cleanMedia(input.media);
 

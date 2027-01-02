@@ -269,7 +269,12 @@ export async function deletePhoto(id) {
 // Every image used by a published post (cover + images in the text + its photo gallery)
 function postImages(post) {
   const images = [{ src: post.cover, kind: 'Cover' }];
-  for (const block of post.body || []) if (block?.type === 'image' && block.src) images.push({ src: block.src, kind: 'In article', caption: block.caption || block.alt });
+  for (const block of post.body || []) {
+    if (block?.type === 'image' && block.src) images.push({ src: block.src, kind: 'In article', caption: block.caption || block.alt });
+    if (block?.type === 'html' && block.html) {
+      for (const m of block.html.matchAll(/<img[^>]+src="([^"]+)"/g)) images.push({ src: m[1], kind: 'In article' });
+    }
+  }
   for (const item of post.media || []) if (item?.kind === 'image' && item.src) images.push({ src: item.src, kind: 'Post photo', caption: item.caption });
   return images.filter((i) => typeof i.src === 'string' && /^(\/|https?:\/\/)/.test(i.src));
 }

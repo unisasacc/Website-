@@ -2,6 +2,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { FaCheck, FaTimes } from 'react-icons/fa';
 import CodeBlock from '@/components/news/CodeBlock';
+import { sanitizeRichHtml } from '@/lib/rich-html';
 
 // Inline markup: **bold**, *italic*, `code`, [label](url). Returns React nodes (no raw HTML).
 const INLINE = /(\*\*([^*]+)\*\*|\*([^*]+)\*|`([^`]+)`|\[([^\]]+)\]\(([^)]+)\))/g;
@@ -76,6 +77,15 @@ export default function RichText({ blocks = [] }) {
     <div className="text-justify text-[15px] leading-7 text-muted md:text-base md:leading-8">
       {blocks.map((block, i) => {
         switch (block.type) {
+          case 'html':
+            // Word-like editor output; sanitized again here so stored HTML can never inject markup
+            return (
+              <div
+                key={i}
+                className="rich-html"
+                dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(block.html || '') }}
+              />
+            );
           case 'h2':
             return <h2 key={i} className="mb-4 mt-12 border-b border-line/10 pb-3 text-2xl font-bold text-ink first:mt-0">{block.text}</h2>;
           case 'h3':

@@ -1,15 +1,16 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FaArrowLeft, FaExternalLinkAlt, FaImage } from 'react-icons/fa';
+import { FaArrowLeft, FaExternalLinkAlt } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
-import { blocksToText, guestsToText } from '@/lib/news-format';
+import { guestsToText } from '@/lib/news-format';
+import { blocksToHtml } from '@/lib/rich-html';
 import { newsCategories, UPCOMING } from '@/data/news-categories';
 import { slugify } from '@/lib/utils';
 import EntityForm, { setPath } from '@/components/forms/EntityForm';
-import { uploadImage } from '@/components/forms/ImageField';
 import MediaEditor from '@/components/forms/MediaEditor';
+import RichEditor from '@/components/forms/RichEditor';
 import PageTitle from '@/components/dashboard/PageTitle';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -24,18 +25,18 @@ const NEW_POST = {
   type: 'event', status: 'published', category: CATEGORY_OPTIONS[0].value,
   date: new Date().toISOString().slice(0, 10),
   author: { name: 'University of South Asia', role: 'Official Page', verified: true },
-  bodyText: '',
+  bodyHtml: '',
   media: [],
   event: { date: new Date().toISOString().slice(0, 10), time: '', venue: '', organizer: '', guestsText: '', participants: {}, link: {} },
 };
 
-// Stored post → editor state (body and guests become editable text)
+// Stored post → editor state (body blocks become editor HTML, guests become editable text)
 function toForm(post) {
   return {
     ...NEW_POST,
     ...post,
     tags: (post.tags || []).join(', '),
-    bodyText: blocksToText(post.body || []),
+    bodyHtml: blocksToHtml(post.body || []),
     media: Array.isArray(post.media) ? post.media : [],
     event: { ...NEW_POST.event, ...(post.event || {}), guestsText: guestsToText(post.event?.guests || []) },
   };
@@ -80,39 +81,6 @@ const EVENT_FIELDS = [
   },
 ];
 
-// Uploads a picture and adds it to the body as ![caption](/uploads/…) — the article shows it full width
-function InsertImage({ onInsert, disabled }) {
-  const input = useRef(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const pick = async (file) => {
-    if (!file) return;
-    setBusy(true);
-    setError('');
-    try {
-      const url = await uploadImage(file, 'news');
-      const caption = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
-      onInsert(`![${caption}](${url})`);
-    } catch (err) {
-      setError(apiError(err, 'Upload failed.'));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <>
-      <Button type="button" size="sm" variant="secondary" onClick={() => input.current?.click()} disabled={disabled || busy}>
-        <FaImage /> {busy ? 'Uploading…' : 'Insert image'}
-      </Button>
-      <input ref={input} type="file" accept="image/*,.heic,.heif" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; pick(f); }} />
-      {error && <span className="text-xs text-red-600 dark:text-red-400">{error}</span>}
-      {!error && <span className="text-xs text-subtle">Adds the picture at the end of the text — move the line where you want it.</span>}
-    </>
-  );
-}
-
-const BODY_HELP = '## Heading · ### Sub-heading · - bullet · 1. numbered · > quote · **bold** · *italic* · [link](https://…) · ![alt](/news/photo.jpg "Caption") (or use “Insert image”) · tables: | A | B | rows. Blank line = new paragraph.';
-
 export default function NewsEditor({ id }) {
   const router = useRouter();
   const isNew = !id;
@@ -122,6 +90,7 @@ export default function NewsEditor({ id }) {
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploading, setUploading] = useState(false); // photos / videos still uploading → saving waits
+  const [editorBusy, setEditorBusy] = useState(false); // inline photo uploading in the editor
   const setMedia = useCallback((update) => setValues((s) => ({ ...s, media: typeof update === 'function' ? update(s.media || []) : update })), []);
 
   useEffect(() => {
@@ -139,7 +108,7 @@ export default function NewsEditor({ id }) {
 
   const save = async (e) => {
     e.preventDefault();
-    if (uploading) {
+    if (uploading || editorBusy) {
       setStatus({ type: 'error', message: 'Wait until the photos and videos finish uploading, then save.' });
       return;
     }
@@ -191,7 +160,7 @@ export default function NewsEditor({ id }) {
               <Button variant="secondary" href={`/news/${publicSlug}`} target="_blank"><FaExternalLinkAlt /> View</Button>
             )}
             {!isNew && <Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={saving}>Delete</Button>}
-            <Button type="submit" disabled={saving || uploading}>{saving ? 'Saving…' : uploading ? 'Uploading media…' : isNew ? 'Create post' : 'Save changes'}</Button>
+            <Button type="submit" disabled={saving || uploading || editorBusy}>{saving ? 'Saving…' : uploading || editorBusy ? 'Uploading media…' : isNew ? 'Create post' : 'Save changes'}</Button>
           </>
         }
       />
@@ -203,16 +172,17 @@ export default function NewsEditor({ id }) {
           <Card title="Content">
             <EntityForm fields={MAIN_FIELDS} values={values} onChange={onChange} disabled={saving} />
             <div className="mt-4">
-              <EntityForm
-                fields={[{ name: 'bodyText', label: values.type === 'event' ? 'About the event' : 'Article body', type: 'textarea', rows: 18, className: 'font-mono text-[13px]' }]}
-                values={values}
-                onChange={onChange}
+              <RichEditor
+                label={values.type === 'event' ? 'About the event' : 'Article body'}
+                value={values.bodyHtml}
+                onChange={(html) => onChange('bodyHtml', html)}
+                onBusyChange={setEditorBusy}
+                folder="news"
                 disabled={saving}
+                placeholder={values.type === 'event'
+                  ? 'Write about the event… Add photos and videos anywhere with the toolbar.'
+                  : 'Write the article… Add photos and videos anywhere with the toolbar.'}
               />
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <InsertImage disabled={saving} onInsert={(line) => onChange('bodyText', `${values.bodyText.replace(/\s*$/, '')}${values.bodyText.trim() ? '\n\n' : ''}${line}\n`)} />
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-subtle">{BODY_HELP}</p>
             </div>
           </Card>
 

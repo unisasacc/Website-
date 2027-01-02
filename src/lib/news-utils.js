@@ -1,11 +1,12 @@
 // Pure helpers for news posts (no database) — safe on server and client.
 import { categoryLabel } from '@/data/news-categories';
 import { todayInTimeZone } from '@/lib/timezone';
+import { htmlToPlainText } from '@/lib/rich-html';
 
 // Plain text of a post's body (for read time and search)
 function bodyText(post) {
   return (post.body || [])
-    .flatMap((b) => [b.text, b.code, b.caption, ...(b.items || []), ...(b.headers || []), ...(b.rows || []).flat()])
+    .flatMap((b) => [b.text, b.code, b.caption, b.html ? htmlToPlainText(b.html) : '', ...(b.items || []), ...(b.headers || []), ...(b.rows || []).flat()])
     .filter(Boolean)
     .join(' ');
 }
