@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FaArrowLeft, FaExternalLinkAlt } from 'react-icons/fa';
+import { FaArrowLeft, FaChevronDown, FaExternalLinkAlt } from 'react-icons/fa';
 import { apiSecure, apiError } from '@/lib/api-client';
 import { guestsToText } from '@/lib/news-format';
 import { blocksToHtml } from '@/lib/rich-html';
@@ -91,6 +91,10 @@ export default function NewsEditor({ id }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [uploading, setUploading] = useState(false); // photos / videos still uploading → saving waits
   const [editorBusy, setEditorBusy] = useState(false); // inline photo uploading in the editor
+  const [mediaOpen, setMediaOpen] = useState(false); // Photos & videos gallery card: closed by default
+
+  // Keep the gallery card open while uploads run inside it, so progress stays visible
+  useEffect(() => { if (uploading) setMediaOpen(true); }, [uploading]);
   const setMedia = useCallback((update) => setValues((s) => ({ ...s, media: typeof update === 'function' ? update(s.media || []) : update })), []);
 
   useEffect(() => {
@@ -186,8 +190,46 @@ export default function NewsEditor({ id }) {
             </div>
           </Card>
 
-          <Card title={`Photos & videos${values.media?.length ? ` (${values.media.length})` : ''}`}>
-            <MediaEditor items={values.media || []} onChange={setMedia} onBusyChange={setUploading} onSetCover={(src) => onChange('cover', src)} disabled={saving} />
+          <Card className="p-0">
+            {(() => {
+              const media = values.media || [];
+              const photos = media.filter((m) => m.kind !== 'video').length;
+              const videos = media.length - photos;
+              const count = [photos && `${photos} photo${photos === 1 ? '' : 's'}`, videos && `${videos} video${videos === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+              return (
+                <>
+                  <button
+                    type="button"
+                    aria-expanded={mediaOpen}
+                    aria-controls="post-media-panel"
+                    onClick={() => { if (!uploading) setMediaOpen((o) => !o); }}
+                    className="flex w-full items-center gap-3 p-4 text-left sm:p-5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-base font-medium">Photos &amp; videos</span>
+                        {count && <span className="rounded-full bg-line/10 px-2 py-0.5 text-xs text-subtle">{count}</span>}
+                        {uploading && <span className="rounded-full bg-line/10 px-2 py-0.5 text-xs text-subtle">Uploading…</span>}
+                      </span>
+                      <span className="mt-0.5 block text-sm text-subtle">Optional gallery under the post — inline photos and videos go in the editor above.</span>
+                    </span>
+                    <FaChevronDown aria-hidden className={`shrink-0 text-subtle transition-transform duration-300 ${mediaOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  <div
+                    id="post-media-panel"
+                    inert={!mediaOpen}
+                    className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${mediaOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'}`}
+                  >
+                    <div className="min-h-0 overflow-hidden">
+                      <div className="px-4 pb-4 sm:px-5 sm:pb-5">
+                        {/* Always mounted so collapsing never cancels uploads or loses state */}
+                        <MediaEditor items={media} onChange={setMedia} onBusyChange={setUploading} onSetCover={(src) => onChange('cover', src)} disabled={saving} />
+                      </div>
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
           </Card>
 
           {values.type === 'event' && (
